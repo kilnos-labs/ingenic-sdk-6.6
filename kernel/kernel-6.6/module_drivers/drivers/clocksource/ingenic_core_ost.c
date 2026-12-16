@@ -481,8 +481,6 @@ static int __init ingenic_ost_init(struct device_node *np)
 	void __iomem *g_iobase = NULL;
 	void __iomem *core_iobase = NULL;
 	int irq = -1;
-	struct property *prop;
-	const unsigned int *vp;
 	unsigned int pv;
 	int index = 0;
 
@@ -503,7 +501,7 @@ static int __init ingenic_ost_init(struct device_node *np)
 		return -EINVAL;
 	}
 
-	of_property_for_each_u32(np, "cpu-ost-map", prop, vp, pv) {
+	of_property_for_each_u32(np, "cpu-ost-map", pv) {
 		if (index % 2) {
 			cpu_ost_map[index / 2].dev_base = (unsigned int)core_iobase + pv;
 		} else {

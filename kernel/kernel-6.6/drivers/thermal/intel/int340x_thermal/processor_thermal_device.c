@@ -113,17 +113,21 @@ static int proc_thermal_get_zone_temp(struct thermal_zone_device *zone,
 					 int *temp)
 {
 	int cpu;
-	int curr_temp;
-
-	*temp = 0;
+	int curr_temp, ret;
+	bool temp_valid = false;
 
 	for_each_online_cpu(cpu) {
-		curr_temp = intel_tcc_get_temp(cpu, false);
-		if (curr_temp < 0)
-			return curr_temp;
-		if (!*temp || curr_temp > *temp)
+		ret = intel_tcc_get_temp(cpu, &curr_temp, false);
+		if (ret < 0)
+			return ret;
+		if (!temp_valid || curr_temp > *temp) {
 			*temp = curr_temp;
+			temp_valid = true;
+		}
 	}
+
+	if (!temp_valid)
+		return -ENODATA;
 
 	*temp *= 1000;
 

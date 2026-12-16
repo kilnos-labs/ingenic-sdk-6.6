@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0
 /*
  * Copyright (c) 2011 Samsung Electronics Co., Ltd.
- *      http://www.samsung.com
+ *		http://www.samsung.com
  *
  * Copyright 2008 Openmoko, Inc.
  * Copyright 2008 Simtec Electronics
@@ -59,13 +59,12 @@ static inline void dwc2_clear_bit(struct dwc2_hsotg *hsotg, u32 offset, u32 val)
 }
 
 static inline struct dwc2_hsotg_ep *index_to_ep(struct dwc2_hsotg *hsotg,
-        u32 ep_index, u32 dir_in)
+						u32 ep_index, u32 dir_in)
 {
-	if (dir_in) {
+	if (dir_in)
 		return hsotg->eps_in[ep_index];
-	} else {
+	else
 		return hsotg->eps_out[ep_index];
-	}
 }
 
 /* forward declaration of functions */
@@ -118,9 +117,8 @@ static inline void dwc2_gadget_incr_frame_num(struct dwc2_hsotg_ep *hs_ep)
 	struct dwc2_hsotg *hsotg = hs_ep->parent;
 	u16 limit = DSTS_SOFFN_LIMIT;
 
-	if (hsotg->gadget.speed != USB_SPEED_HIGH) {
+	if (hsotg->gadget.speed != USB_SPEED_HIGH)
 		limit >>= 3;
-	}
 
 	hs_ep->target_frame += hs_ep->interval;
 	if (hs_ep->target_frame > limit) {
@@ -146,15 +144,13 @@ static inline void dwc2_gadget_dec_frame_num_by_one(struct dwc2_hsotg_ep *hs_ep)
 	struct dwc2_hsotg *hsotg = hs_ep->parent;
 	u16 limit = DSTS_SOFFN_LIMIT;
 
-	if (hsotg->gadget.speed != USB_SPEED_HIGH) {
+	if (hsotg->gadget.speed != USB_SPEED_HIGH)
 		limit >>= 3;
-	}
 
-	if (hs_ep->target_frame) {
+	if (hs_ep->target_frame)
 		hs_ep->target_frame -= 1;
-	} else {
+	else
 		hs_ep->target_frame = limit;
-	}
 }
 
 /**
@@ -187,9 +183,8 @@ static void dwc2_hsotg_disable_gsint(struct dwc2_hsotg *hsotg, u32 ints)
 
 	new_gsintmsk = gsintmsk & ~ints;
 
-	if (new_gsintmsk != gsintmsk) {
+	if (new_gsintmsk != gsintmsk)
 		dwc2_writel(hsotg, new_gsintmsk, GINTMSK);
-	}
 }
 
 /**
@@ -203,24 +198,22 @@ static void dwc2_hsotg_disable_gsint(struct dwc2_hsotg *hsotg, u32 ints)
  * request.
  */
 static void dwc2_hsotg_ctrl_epint(struct dwc2_hsotg *hsotg,
-                                  unsigned int ep, unsigned int dir_in,
-                                  unsigned int en)
+				  unsigned int ep, unsigned int dir_in,
+				 unsigned int en)
 {
 	unsigned long flags;
 	u32 bit = 1 << ep;
 	u32 daint;
 
-	if (!dir_in) {
+	if (!dir_in)
 		bit <<= 16;
-	}
 
 	local_irq_save(flags);
 	daint = dwc2_readl(hsotg, DAINTMSK);
-	if (en) {
+	if (en)
 		daint |= bit;
-	} else {
+	else
 		daint &= ~bit;
-	}
 	dwc2_writel(hsotg, daint, DAINTMSK);
 	local_irq_restore(flags);
 }
@@ -234,13 +227,10 @@ int dwc2_hsotg_tx_fifo_count(struct dwc2_hsotg *hsotg)
 {
 	if (hsotg->hw_params.en_multiple_tx_fifo)
 		/* In dedicated FIFO mode we need count of IN EPs */
-	{
 		return hsotg->hw_params.num_dev_in_eps;
-	} else
+	else
 		/* In shared FIFO mode we need count of Periodic IN EPs */
-	{
 		return hsotg->hw_params.num_dev_perio_in_ep;
-	}
 }
 
 /**
@@ -256,15 +246,14 @@ int dwc2_hsotg_tx_fifo_total_depth(struct dwc2_hsotg *hsotg)
 	u32 np_tx_fifo_size;
 
 	np_tx_fifo_size = min_t(u32, hsotg->hw_params.dev_nperio_tx_fifo_size,
-	                        hsotg->params.g_np_tx_fifo_size);
+				hsotg->params.g_np_tx_fifo_size);
 
 	/* Get Endpoint Info Control block size in DWORDs. */
 	tx_addr_max = hsotg->hw_params.total_fifo_size;
 
 	addr = hsotg->params.g_rx_fifo_size + np_tx_fifo_size;
-	if (tx_addr_max <= addr) {
+	if (tx_addr_max <= addr)
 		return 0;
-	}
 
 	return tx_addr_max - addr;
 }
@@ -306,11 +295,10 @@ int dwc2_hsotg_tx_fifo_average_depth(struct dwc2_hsotg *hsotg)
 
 	tx_fifo_count = dwc2_hsotg_tx_fifo_count(hsotg);
 
-	if (!tx_fifo_count) {
+	if (!tx_fifo_count)
 		return tx_fifo_depth;
-	} else {
+	else
 		return tx_fifo_depth / tx_fifo_count;
-	}
 }
 
 /**
@@ -333,9 +321,9 @@ static void dwc2_hsotg_init_fifo(struct dwc2_hsotg *hsotg)
 	/* set RX/NPTX FIFO sizes */
 	dwc2_writel(hsotg, hsotg->params.g_rx_fifo_size, GRXFSIZ);
 	dwc2_writel(hsotg, (hsotg->params.g_rx_fifo_size <<
-	                    FIFOSIZE_STARTADDR_SHIFT) |
-	            (hsotg->params.g_np_tx_fifo_size << FIFOSIZE_DEPTH_SHIFT),
-	            GNPTXFSIZ);
+		    FIFOSIZE_STARTADDR_SHIFT) |
+		    (hsotg->params.g_np_tx_fifo_size << FIFOSIZE_DEPTH_SHIFT),
+		    GNPTXFSIZ);
 
 	/*
 	 * arange all the rest of the TX FIFOs, as some versions of this
@@ -353,13 +341,12 @@ static void dwc2_hsotg_init_fifo(struct dwc2_hsotg *hsotg)
 	 * given endpoint.
 	 */
 	for (ep = 1; ep < MAX_EPS_CHANNELS; ep++) {
-		if (!txfsz[ep]) {
+		if (!txfsz[ep])
 			continue;
-		}
 		val = addr;
 		val |= txfsz[ep] << FIFOSIZE_DEPTH_SHIFT;
 		WARN_ONCE(addr + txfsz[ep] > hsotg->fifo_mem,
-		          "insufficient fifo memory");
+			  "insufficient fifo memory");
 		addr += txfsz[ep];
 
 		dwc2_writel(hsotg, val, DPTXFSIZN(ep));
@@ -367,29 +354,28 @@ static void dwc2_hsotg_init_fifo(struct dwc2_hsotg *hsotg)
 	}
 
 	dwc2_writel(hsotg, hsotg->hw_params.total_fifo_size |
-	            addr << GDFIFOCFG_EPINFOBASE_SHIFT,
-	            GDFIFOCFG);
+		    addr << GDFIFOCFG_EPINFOBASE_SHIFT,
+		    GDFIFOCFG);
 	/*
 	 * according to p428 of the design guide, we need to ensure that
 	 * all fifos are flushed before continuing
 	 */
 
 	dwc2_writel(hsotg, GRSTCTL_TXFNUM(0x10) | GRSTCTL_TXFFLSH |
-	            GRSTCTL_RXFFLSH, GRSTCTL);
+	       GRSTCTL_RXFFLSH, GRSTCTL);
 
 	/* wait until the fifos are both flushed */
 	timeout = 100;
 	while (1) {
 		val = dwc2_readl(hsotg, GRSTCTL);
 
-		if ((val & (GRSTCTL_TXFFLSH | GRSTCTL_RXFFLSH)) == 0) {
+		if ((val & (GRSTCTL_TXFFLSH | GRSTCTL_RXFFLSH)) == 0)
 			break;
-		}
 
 		if (--timeout == 0) {
 			dev_err(hsotg->dev,
-			        "%s: timeout flushing fifos (GRSTCTL=%08x)\n",
-			        __func__, val);
+				"%s: timeout flushing fifos (GRSTCTL=%08x)\n",
+				__func__, val);
 			break;
 		}
 
@@ -407,14 +393,13 @@ static void dwc2_hsotg_init_fifo(struct dwc2_hsotg *hsotg)
  * Allocate a new USB request structure appropriate for the specified endpoint
  */
 static struct usb_request *dwc2_hsotg_ep_alloc_request(struct usb_ep *ep,
-        gfp_t flags)
+						       gfp_t flags)
 {
 	struct dwc2_hsotg_req *req;
 
 	req = kzalloc(sizeof(*req), flags);
-	if (!req) {
+	if (!req)
 		return NULL;
-	}
 
 	INIT_LIST_HEAD(&req->queue);
 
@@ -443,8 +428,8 @@ static inline int is_ep_periodic(struct dwc2_hsotg_ep *hs_ep)
  * of a request to ensure the buffer is ready for access by the caller.
  */
 static void dwc2_hsotg_unmap_dma(struct dwc2_hsotg *hsotg,
-                                 struct dwc2_hsotg_ep *hs_ep,
-                                 struct dwc2_hsotg_req *hs_req)
+				 struct dwc2_hsotg_ep *hs_ep,
+				struct dwc2_hsotg_req *hs_req)
 {
 	struct usb_request *req = &hs_req->req;
 
@@ -462,40 +447,36 @@ static void dwc2_hsotg_unmap_dma(struct dwc2_hsotg *hsotg,
 static int dwc2_gadget_alloc_ctrl_desc_chains(struct dwc2_hsotg *hsotg)
 {
 	hsotg->setup_desc[0] =
-	    dmam_alloc_coherent(hsotg->dev,
-	                        sizeof(struct dwc2_dma_desc),
-	                        &hsotg->setup_desc_dma[0],
-	                        GFP_KERNEL);
-	if (!hsotg->setup_desc[0]) {
+		dmam_alloc_coherent(hsotg->dev,
+				    sizeof(struct dwc2_dma_desc),
+				    &hsotg->setup_desc_dma[0],
+				    GFP_KERNEL);
+	if (!hsotg->setup_desc[0])
 		goto fail;
-	}
 
 	hsotg->setup_desc[1] =
-	    dmam_alloc_coherent(hsotg->dev,
-	                        sizeof(struct dwc2_dma_desc),
-	                        &hsotg->setup_desc_dma[1],
-	                        GFP_KERNEL);
-	if (!hsotg->setup_desc[1]) {
+		dmam_alloc_coherent(hsotg->dev,
+				    sizeof(struct dwc2_dma_desc),
+				    &hsotg->setup_desc_dma[1],
+				    GFP_KERNEL);
+	if (!hsotg->setup_desc[1])
 		goto fail;
-	}
 
 	hsotg->ctrl_in_desc =
-	    dmam_alloc_coherent(hsotg->dev,
-	                        sizeof(struct dwc2_dma_desc),
-	                        &hsotg->ctrl_in_desc_dma,
-	                        GFP_KERNEL);
-	if (!hsotg->ctrl_in_desc) {
+		dmam_alloc_coherent(hsotg->dev,
+				    sizeof(struct dwc2_dma_desc),
+				    &hsotg->ctrl_in_desc_dma,
+				    GFP_KERNEL);
+	if (!hsotg->ctrl_in_desc)
 		goto fail;
-	}
 
 	hsotg->ctrl_out_desc =
-	    dmam_alloc_coherent(hsotg->dev,
-	                        sizeof(struct dwc2_dma_desc),
-	                        &hsotg->ctrl_out_desc_dma,
-	                        GFP_KERNEL);
-	if (!hsotg->ctrl_out_desc) {
+		dmam_alloc_coherent(hsotg->dev,
+				    sizeof(struct dwc2_dma_desc),
+				    &hsotg->ctrl_out_desc_dma,
+				    GFP_KERNEL);
+	if (!hsotg->ctrl_out_desc)
 		goto fail;
-	}
 
 	return 0;
 
@@ -520,8 +501,8 @@ fail:
  * This routine is only needed for PIO
  */
 static int dwc2_hsotg_write_fifo(struct dwc2_hsotg *hsotg,
-                                 struct dwc2_hsotg_ep *hs_ep,
-                                 struct dwc2_hsotg_req *hs_req)
+				 struct dwc2_hsotg_ep *hs_ep,
+				struct dwc2_hsotg_req *hs_req)
 {
 	bool periodic = is_ep_periodic(hs_ep);
 	u32 gnptxsts = dwc2_readl(hsotg, GNPTXSTS);
@@ -535,9 +516,8 @@ static int dwc2_hsotg_write_fifo(struct dwc2_hsotg *hsotg,
 	to_write -= (buf_pos - hs_ep->last_load);
 
 	/* if there's nothing to write, get out early */
-	if (to_write == 0) {
+	if (to_write == 0)
 		return 0;
-	}
 
 	if (periodic && !hsotg->dedicated_fifos) {
 		u32 epsize = dwc2_readl(hsotg, DIEPTSIZ(hs_ep->index));
@@ -561,8 +541,8 @@ static int dwc2_hsotg_write_fifo(struct dwc2_hsotg *hsotg,
 		}
 
 		dev_dbg(hsotg->dev, "%s: left=%d, load=%d, fifo=%d, size %d\n",
-		        __func__, size_left,
-		        hs_ep->size_loaded, hs_ep->fifo_load, hs_ep->fifo_size);
+			__func__, size_left,
+			hs_ep->size_loaded, hs_ep->fifo_load, hs_ep->fifo_size);
 
 		/* how much of the data has moved */
 		size_done = hs_ep->size_loaded - size_left;
@@ -570,11 +550,11 @@ static int dwc2_hsotg_write_fifo(struct dwc2_hsotg *hsotg,
 		/* how much data is left in the fifo */
 		can_write = hs_ep->fifo_load - size_done;
 		dev_dbg(hsotg->dev, "%s: => can_write1=%d\n",
-		        __func__, can_write);
+			__func__, can_write);
 
 		can_write = hs_ep->fifo_size - can_write;
 		dev_dbg(hsotg->dev, "%s: => can_write2=%d\n",
-		        __func__, can_write);
+			__func__, can_write);
 
 		if (can_write <= 0) {
 			dwc2_hsotg_en_gsint(hsotg, GINTSTS_PTXFEMP);
@@ -582,37 +562,36 @@ static int dwc2_hsotg_write_fifo(struct dwc2_hsotg *hsotg,
 		}
 	} else if (hsotg->dedicated_fifos && hs_ep->index != 0) {
 		can_write = dwc2_readl(hsotg,
-		                       DTXFSTS(hs_ep->fifo_index));
+				       DTXFSTS(hs_ep->fifo_index));
 
 		can_write &= 0xffff;
 		can_write *= 4;
 	} else {
 		if (GNPTXSTS_NP_TXQ_SPC_AVAIL_GET(gnptxsts) == 0) {
 			dev_dbg(hsotg->dev,
-			        "%s: no queue slots available (0x%08x)\n",
-			        __func__, gnptxsts);
+				"%s: no queue slots available (0x%08x)\n",
+				__func__, gnptxsts);
 
 			dwc2_hsotg_en_gsint(hsotg, GINTSTS_NPTXFEMP);
 			return -ENOSPC;
 		}
 
 		can_write = GNPTXSTS_NP_TXF_SPC_AVAIL_GET(gnptxsts);
-		can_write *= 4; /* fifo size is in 32bit quantities. */
+		can_write *= 4;	/* fifo size is in 32bit quantities. */
 	}
 
 	max_transfer = hs_ep->ep.maxpacket * hs_ep->mc;
 
 	dev_dbg(hsotg->dev, "%s: GNPTXSTS=%08x, can=%d, to=%d, max_transfer %d\n",
-	        __func__, gnptxsts, can_write, to_write, max_transfer);
+		__func__, gnptxsts, can_write, to_write, max_transfer);
 
 	/*
 	 * limit to 512 bytes of data, it seems at least on the non-periodic
 	 * FIFO, requests of >512 cause the endpoint to get stuck with a
 	 * fragment of the end of the transfer in it.
 	 */
-	if (can_write > 512 && !periodic) {
+	if (can_write > 512 && !periodic)
 		can_write = 512;
-	}
 
 	/*
 	 * limit the write to one max-packet size worth of data, but allow
@@ -625,8 +604,8 @@ static int dwc2_hsotg_write_fifo(struct dwc2_hsotg *hsotg,
 		/* it's needed only when we do not use dedicated fifos */
 		if (!hsotg->dedicated_fifos)
 			dwc2_hsotg_en_gsint(hsotg,
-			                    periodic ? GINTSTS_PTXFEMP :
-			                    GINTSTS_NPTXFEMP);
+					    periodic ? GINTSTS_PTXFEMP :
+					   GINTSTS_NPTXFEMP);
 	}
 
 	/* see if we can write data */
@@ -643,9 +622,8 @@ static int dwc2_hsotg_write_fifo(struct dwc2_hsotg *hsotg,
 		 * write a full packet or not to the FIFO.
 		 */
 
-		if (pkt_round) {
+		if (pkt_round)
 			to_write -= pkt_round;
-		}
 
 		/*
 		 * enable correct FIFO interrupt to alert us when there
@@ -655,23 +633,21 @@ static int dwc2_hsotg_write_fifo(struct dwc2_hsotg *hsotg,
 		/* it's needed only when we do not use dedicated fifos */
 		if (!hsotg->dedicated_fifos)
 			dwc2_hsotg_en_gsint(hsotg,
-			                    periodic ? GINTSTS_PTXFEMP :
-			                    GINTSTS_NPTXFEMP);
+					    periodic ? GINTSTS_PTXFEMP :
+					   GINTSTS_NPTXFEMP);
 	}
 
 	dev_dbg(hsotg->dev, "write %d/%d, can_write %d, done %d\n",
-	        to_write, hs_req->req.length, can_write, buf_pos);
+		to_write, hs_req->req.length, can_write, buf_pos);
 
-	if (to_write <= 0) {
+	if (to_write <= 0)
 		return -ENOSPC;
-	}
 
 	hs_req->req.actual = buf_pos + to_write;
 	hs_ep->total_data += to_write;
 
-	if (periodic) {
+	if (periodic)
 		hs_ep->fifo_load += to_write;
-	}
 
 	to_write = DIV_ROUND_UP(to_write, 4);
 	data = hs_req->req.buf + buf_pos;
@@ -699,11 +675,10 @@ static unsigned int get_ep_limit(struct dwc2_hsotg_ep *hs_ep)
 		maxpkt = DXEPTSIZ_PKTCNT_LIMIT + 1;
 	} else {
 		maxsize = 64 + 64;
-		if (hs_ep->dir_in) {
+		if (hs_ep->dir_in)
 			maxpkt = DIEPTSIZ0_PKTCNT_LIMIT + 1;
-		} else {
+		else
 			maxpkt = 2;
-		}
 	}
 
 	/* we made the constant loading easier above by using +1 */
@@ -715,9 +690,8 @@ static unsigned int get_ep_limit(struct dwc2_hsotg_ep *hs_ep)
 	 * than the length register size.
 	 */
 
-	if ((maxpkt * hs_ep->ep.maxpacket) < maxsize) {
+	if ((maxpkt * hs_ep->ep.maxpacket) < maxsize)
 		maxsize = maxpkt * hs_ep->ep.maxpacket;
-	}
 
 	return maxsize;
 }
@@ -758,17 +732,15 @@ static unsigned int dwc2_gadget_get_chain_limit(struct dwc2_hsotg_ep *hs_ep)
 
 	if (is_isoc)
 		maxsize = (hs_ep->dir_in ? DEV_DMA_ISOC_TX_NBYTES_LIMIT :
-		           DEV_DMA_ISOC_RX_NBYTES_LIMIT) *
-		          MAX_DMA_DESC_NUM_HS_ISOC;
-	else {
+					   DEV_DMA_ISOC_RX_NBYTES_LIMIT) *
+					   MAX_DMA_DESC_NUM_HS_ISOC;
+	else
 		maxsize = DEV_DMA_NBYTES_LIMIT * MAX_DMA_DESC_NUM_GENERIC;
-	}
 
 	/* Interrupt OUT EP with mps not multiple of 4 */
 	if (hs_ep->index)
-		if (usb_endpoint_xfer_int(ep_desc) && !dir_in && (mps % 4)) {
+		if (usb_endpoint_xfer_int(ep_desc) && !dir_in && (mps % 4))
 			maxsize = mps * MAX_DMA_DESC_NUM_GENERIC;
-		}
 
 	return maxsize;
 }
@@ -827,10 +799,10 @@ static u32 dwc2_gadget_get_desc_params(struct dwc2_hsotg_ep *hs_ep, u32 *mask)
 }
 
 static void dwc2_gadget_fill_nonisoc_xfer_ddma_one(struct dwc2_hsotg_ep *hs_ep,
-        struct dwc2_dma_desc **desc,
-        dma_addr_t dma_buff,
-        unsigned int len,
-        bool true_last)
+						 struct dwc2_dma_desc **desc,
+						 dma_addr_t dma_buff,
+						 unsigned int len,
+						 bool true_last)
 {
 	int dir_in = hs_ep->dir_in;
 	u32 mps = hs_ep->ep.maxpacket;
@@ -842,45 +814,42 @@ static void dwc2_gadget_fill_nonisoc_xfer_ddma_one(struct dwc2_hsotg_ep *hs_ep,
 	maxsize = dwc2_gadget_get_desc_params(hs_ep, &mask);
 
 	hs_ep->desc_count = (len / maxsize) +
-	                    ((len % maxsize) ? 1 : 0);
-	if (len == 0) {
+				((len % maxsize) ? 1 : 0);
+	if (len == 0)
 		hs_ep->desc_count = 1;
-	}
 
 	for (i = 0; i < hs_ep->desc_count; ++i) {
 		(*desc)->status = 0;
 		(*desc)->status |= (DEV_DMA_BUFF_STS_HBUSY
-		                    << DEV_DMA_BUFF_STS_SHIFT);
+				 << DEV_DMA_BUFF_STS_SHIFT);
 
 		if (len > maxsize) {
-			if (!hs_ep->index && !dir_in) {
+			if (!hs_ep->index && !dir_in)
 				(*desc)->status |= (DEV_DMA_L | DEV_DMA_IOC);
-			}
 
 			(*desc)->status |=
-			    maxsize << DEV_DMA_NBYTES_SHIFT & mask;
+				maxsize << DEV_DMA_NBYTES_SHIFT & mask;
 			(*desc)->buf = dma_buff + offset;
 
 			len -= maxsize;
 			offset += maxsize;
 		} else {
-			if (true_last) {
+			if (true_last)
 				(*desc)->status |= (DEV_DMA_L | DEV_DMA_IOC);
-			}
 
 			if (dir_in)
 				(*desc)->status |= (len % mps) ? DEV_DMA_SHORT :
-				                   ((hs_ep->send_zlp && true_last) ?
-				                    DEV_DMA_SHORT : 0);
+					((hs_ep->send_zlp && true_last) ?
+					DEV_DMA_SHORT : 0);
 
 			(*desc)->status |=
-			    len << DEV_DMA_NBYTES_SHIFT & mask;
+				len << DEV_DMA_NBYTES_SHIFT & mask;
 			(*desc)->buf = dma_buff + offset;
 		}
 
 		(*desc)->status &= ~DEV_DMA_BUFF_STS_MASK;
 		(*desc)->status |= (DEV_DMA_BUFF_STS_HREADY
-		                    << DEV_DMA_BUFF_STS_SHIFT);
+				 << DEV_DMA_BUFF_STS_SHIFT);
 		(*desc)++;
 	}
 }
@@ -896,8 +865,8 @@ static void dwc2_gadget_fill_nonisoc_xfer_ddma_one(struct dwc2_hsotg_ep *hs_ep,
  * with corresponding information based on transfer data.
  */
 static void dwc2_gadget_config_nonisoc_xfer_ddma(struct dwc2_hsotg_ep *hs_ep,
-        dma_addr_t dma_buff,
-        unsigned int len)
+						 dma_addr_t dma_buff,
+						 unsigned int len)
 {
 	struct usb_request *ureq = NULL;
 	struct dwc2_dma_desc *desc = hs_ep->desc_list;
@@ -905,22 +874,21 @@ static void dwc2_gadget_config_nonisoc_xfer_ddma(struct dwc2_hsotg_ep *hs_ep,
 	int i;
 	u8 desc_count = 0;
 
-	if (hs_ep->req) {
+	if (hs_ep->req)
 		ureq = &hs_ep->req->req;
-	}
 
 	/* non-DMA sg buffer */
 	if (!ureq || !ureq->num_sgs) {
 		dwc2_gadget_fill_nonisoc_xfer_ddma_one(hs_ep, &desc,
-		                                       dma_buff, len, true);
+			dma_buff, len, true);
 		return;
 	}
 
 	/* DMA sg buffer */
-	for_each_sg(ureq->sg, sg, ureq->num_sgs, i) {
+	for_each_sg(ureq->sg, sg, ureq->num_mapped_sgs, i) {
 		dwc2_gadget_fill_nonisoc_xfer_ddma_one(hs_ep, &desc,
-		                                       sg_dma_address(sg) + sg->offset, sg_dma_len(sg),
-		                                       sg_is_last(sg));
+			sg_dma_address(sg) + sg->offset, sg_dma_len(sg),
+			(i == (ureq->num_mapped_sgs - 1)));
 		desc_count += hs_ep->desc_count;
 	}
 
@@ -939,7 +907,7 @@ static void dwc2_gadget_config_nonisoc_xfer_ddma(struct dwc2_hsotg_ep *hs_ep,
  * status.
  */
 static int dwc2_gadget_fill_isoc_desc(struct dwc2_hsotg_ep *hs_ep,
-                                      dma_addr_t dma_buff, unsigned int len)
+				      dma_addr_t dma_buff, unsigned int len)
 {
 	struct dwc2_dma_desc *desc;
 	struct dwc2_hsotg *hsotg = hs_ep->parent;
@@ -960,48 +928,44 @@ static int dwc2_gadget_fill_isoc_desc(struct dwc2_hsotg_ep *hs_ep,
 	}
 
 	/* Clear L bit of previous desc if more than one entries in the chain */
-	if (hs_ep->next_desc) {
+	if (hs_ep->next_desc)
 		hs_ep->desc_list[index - 1].status &= ~DEV_DMA_L;
-	}
 
 	dev_dbg(hsotg->dev, "%s: Filling ep %d, dir %s isoc desc # %d\n",
-	        __func__, hs_ep->index, hs_ep->dir_in ? "in" : "out", index);
+		__func__, hs_ep->index, hs_ep->dir_in ? "in" : "out", index);
 
 	desc->status = 0;
-	desc->status |= (DEV_DMA_BUFF_STS_HBUSY << DEV_DMA_BUFF_STS_SHIFT);
+	desc->status |= (DEV_DMA_BUFF_STS_HBUSY	<< DEV_DMA_BUFF_STS_SHIFT);
 
 	desc->buf = dma_buff;
 	desc->status |= (DEV_DMA_L | DEV_DMA_IOC |
-	                 ((len << DEV_DMA_NBYTES_SHIFT) & mask));
+			 ((len << DEV_DMA_NBYTES_SHIFT) & mask));
 
 	if (hs_ep->dir_in) {
-		if (len) {
+		if (len)
 			pid = DIV_ROUND_UP(len, hs_ep->ep.maxpacket);
-		} else {
+		else
 			pid = 1;
-		}
 		desc->status |= ((pid << DEV_DMA_ISOC_PID_SHIFT) &
-		                 DEV_DMA_ISOC_PID_MASK) |
-		                ((len % hs_ep->ep.maxpacket) ?
-		                 DEV_DMA_SHORT : 0) |
-		                ((hs_ep->target_frame <<
-		                  DEV_DMA_ISOC_FRNUM_SHIFT) &
-		                 DEV_DMA_ISOC_FRNUM_MASK);
+				 DEV_DMA_ISOC_PID_MASK) |
+				((len % hs_ep->ep.maxpacket) ?
+				 DEV_DMA_SHORT : 0) |
+				((hs_ep->target_frame <<
+				  DEV_DMA_ISOC_FRNUM_SHIFT) &
+				 DEV_DMA_ISOC_FRNUM_MASK);
 	}
 
 	desc->status &= ~DEV_DMA_BUFF_STS_MASK;
 	desc->status |= (DEV_DMA_BUFF_STS_HREADY << DEV_DMA_BUFF_STS_SHIFT);
 
 	/* Increment frame number by interval for IN */
-	if (hs_ep->dir_in) {
+	if (hs_ep->dir_in)
 		dwc2_gadget_incr_frame_num(hs_ep);
-	}
 
 	/* Update index of last configured entry in the chain */
 	hs_ep->next_desc++;
-	if (hs_ep->next_desc >= MAX_DMA_DESC_NUM_HS_ISOC) {
+	if (hs_ep->next_desc >= MAX_DMA_DESC_NUM_HS_ISOC)
 		hs_ep->next_desc = 0;
-	}
 
 	return 0;
 }
@@ -1036,7 +1000,7 @@ static void dwc2_gadget_start_isoc_ddma(struct dwc2_hsotg_ep *hs_ep)
 		desc = &hs_ep->desc_list[i];
 		desc->status = 0;
 		desc->status |= (DEV_DMA_BUFF_STS_HBUSY
-		                 << DEV_DMA_BUFF_STS_SHIFT);
+				    << DEV_DMA_BUFF_STS_SHIFT);
 	}
 
 	hs_ep->next_desc = 0;
@@ -1048,10 +1012,9 @@ static void dwc2_gadget_start_isoc_ddma(struct dwc2_hsotg_ep *hs_ep)
 			dma_addr = sg_dma_address(hs_req->req.sg);
 		}
 		ret = dwc2_gadget_fill_isoc_desc(hs_ep, dma_addr,
-		                                 hs_req->req.length);
-		if (ret) {
+						 hs_req->req.length);
+		if (ret)
 			break;
-		}
 	}
 
 	hs_ep->compl_desc = 0;
@@ -1068,9 +1031,9 @@ static void dwc2_gadget_start_isoc_ddma(struct dwc2_hsotg_ep *hs_ep)
 
 static bool dwc2_gadget_target_frame_elapsed(struct dwc2_hsotg_ep *hs_ep);
 static void dwc2_hsotg_complete_request(struct dwc2_hsotg *hsotg,
-                                        struct dwc2_hsotg_ep *hs_ep,
-                                        struct dwc2_hsotg_req *hs_req,
-                                        int result);
+					struct dwc2_hsotg_ep *hs_ep,
+				       struct dwc2_hsotg_req *hs_req,
+				       int result);
 
 /**
  * dwc2_hsotg_start_req - start a USB request from an endpoint's queue
@@ -1083,9 +1046,9 @@ static void dwc2_hsotg_complete_request(struct dwc2_hsotg *hsotg,
  * appropriately, and writing any data to the FIFOs.
  */
 static void dwc2_hsotg_start_req(struct dwc2_hsotg *hsotg,
-                                 struct dwc2_hsotg_ep *hs_ep,
-                                 struct dwc2_hsotg_req *hs_req,
-                                 bool continuing)
+				 struct dwc2_hsotg_ep *hs_ep,
+				struct dwc2_hsotg_req *hs_req,
+				bool continuing)
 {
 	struct usb_request *ureq = &hs_req->req;
 	int index = hs_ep->index;
@@ -1106,7 +1069,7 @@ static void dwc2_hsotg_start_req(struct dwc2_hsotg *hsotg,
 			return;
 		} else if (hs_ep->req != hs_req && continuing) {
 			dev_err(hsotg->dev,
-			        "%s: continue different req\n", __func__);
+				"%s: continue different req\n", __func__);
 			WARN_ON(1);
 			return;
 		}
@@ -1117,8 +1080,8 @@ static void dwc2_hsotg_start_req(struct dwc2_hsotg *hsotg,
 	epsize_reg = dir_in ? DIEPTSIZ(index) : DOEPTSIZ(index);
 
 	dev_dbg(hsotg->dev, "%s: DxEPCTL=0x%08x, ep %d, dir %s\n",
-	        __func__, dwc2_readl(hsotg, epctrl_reg), index,
-	        hs_ep->dir_in ? "in" : "out");
+		__func__, dwc2_readl(hsotg, epctrl_reg), index,
+		hs_ep->dir_in ? "in" : "out");
 
 	/* If endpoint is stalled, we will restart request later */
 	ctrl = dwc2_readl(hsotg, epctrl_reg);
@@ -1130,42 +1093,38 @@ static void dwc2_hsotg_start_req(struct dwc2_hsotg *hsotg,
 
 	length = ureq->length - ureq->actual;
 	dev_dbg(hsotg->dev, "ureq->length:%d ureq->actual:%d\n",
-	        ureq->length, ureq->actual);
+		ureq->length, ureq->actual);
 
-	if (!using_desc_dma(hsotg)) {
+	if (!using_desc_dma(hsotg))
 		maxreq = get_ep_limit(hs_ep);
-	} else {
+	else
 		maxreq = dwc2_gadget_get_chain_limit(hs_ep);
-	}
 
 	if (length > maxreq) {
 		int round = maxreq % hs_ep->ep.maxpacket;
 
 		dev_dbg(hsotg->dev, "%s: length %d, max-req %d, r %d\n",
-		        __func__, length, maxreq, round);
+			__func__, length, maxreq, round);
 
 		/* round down to multiple of packets */
-		if (round) {
+		if (round)
 			maxreq -= round;
-		}
 
 		length = maxreq;
 	}
 
-	if (length) {
+	if (length)
 		packets = DIV_ROUND_UP(length, hs_ep->ep.maxpacket);
-	} else {
-		packets = 1;    /* send one packet if length is zero. */
-	}
+	else
+		packets = 1;	/* send one packet if length is zero. */
 
 	if (dir_in && index != 0)
-		if (hs_ep->isochronous) {
+		if (hs_ep->isochronous)
 			epsize = DXEPTSIZ_MC(packets);
-		} else {
+		else
 			epsize = DXEPTSIZ_MC(1);
-		} else {
+	else
 		epsize = 0;
-	}
 
 	/*
 	 * zero length packet should be programmed on its own and should not
@@ -1174,16 +1133,15 @@ static void dwc2_hsotg_start_req(struct dwc2_hsotg *hsotg,
 	if (dir_in && ureq->zero && !continuing) {
 		/* Test if zlp is actually required. */
 		if ((ureq->length >= hs_ep->ep.maxpacket) &&
-		    !(ureq->length % hs_ep->ep.maxpacket)) {
+		    !(ureq->length % hs_ep->ep.maxpacket))
 			hs_ep->send_zlp = 1;
-		}
 	}
 
 	epsize |= DXEPTSIZ_PKTCNT(packets);
 	epsize |= DXEPTSIZ_XFERSIZE(length);
 
 	dev_dbg(hsotg->dev, "%s: %d@%d/%d, 0x%08x => 0x%08x\n",
-	        __func__, packets, length, ureq->length, epsize, epsize_reg);
+		__func__, packets, length, ureq->length, epsize, epsize_reg);
 
 	/* store the request as the current one we're doing */
 	hs_ep->req = hs_req;
@@ -1194,26 +1152,24 @@ static void dwc2_hsotg_start_req(struct dwc2_hsotg *hsotg,
 
 		/* Adjust length: EP0 - MPS, other OUT EPs - multiple of MPS */
 		if (!dir_in) {
-			if (!index) {
+			if (!index)
 				length = mps;
-			} else if (length % mps) {
+			else if (length % mps)
 				length += (mps - (length % mps));
-			}
 		}
 
-		if (continuing) {
+		if (continuing)
 			offset = ureq->actual;
-		}
 
 		/* Fill DDMA chain entries */
 		dwc2_gadget_config_nonisoc_xfer_ddma(hs_ep, ureq->dma + offset,
-		                                     length);
+						     length);
 
 		/* write descriptor chain address to control register */
 		dwc2_writel(hsotg, hs_ep->desc_list_dma, dma_reg);
 
 		dev_dbg(hsotg->dev, "%s: %08x pad => 0x%08x\n",
-		        __func__, (u32)hs_ep->desc_list_dma, dma_reg);
+			__func__, (u32)hs_ep->desc_list_dma, dma_reg);
 	} else {
 		/* write size / packets */
 		dwc2_writel(hsotg, epsize, epsize_reg);
@@ -1227,18 +1183,17 @@ static void dwc2_hsotg_start_req(struct dwc2_hsotg *hsotg,
 			dwc2_writel(hsotg, ureq->dma, dma_reg);
 
 			dev_dbg(hsotg->dev, "%s: %pad => 0x%08x\n",
-			        __func__, &ureq->dma, dma_reg);
+				__func__, &ureq->dma, dma_reg);
 		}
 	}
 
 	if (hs_ep->isochronous) {
 		if (!dwc2_gadget_target_frame_elapsed(hs_ep)) {
 			if (hs_ep->interval == 1) {
-				if (hs_ep->target_frame & 0x1) {
+				if (hs_ep->target_frame & 0x1)
 					ctrl |= DXEPCTL_SETODDFR;
-				} else {
+				else
 					ctrl |= DXEPCTL_SETEVENFR;
-				}
 			}
 			ctrl |= DXEPCTL_CNAK;
 		} else {
@@ -1249,14 +1204,13 @@ static void dwc2_hsotg_start_req(struct dwc2_hsotg *hsotg,
 		}
 	}
 
-	ctrl |= DXEPCTL_EPENA;  /* ensure ep enabled */
+	ctrl |= DXEPCTL_EPENA;	/* ensure ep enabled */
 
 	dev_dbg(hsotg->dev, "ep0 state:%d\n", hsotg->ep0_state);
 
 	/* For Setup request do not clear NAK */
-	if (!(index == 0 && hsotg->ep0_state == DWC2_EP0_SETUP)) {
-		ctrl |= DXEPCTL_CNAK;    /* clear NAK set by core */
-	}
+	if (!(index == 0 && hsotg->ep0_state == DWC2_EP0_SETUP))
+		ctrl |= DXEPCTL_CNAK;	/* clear NAK set by core */
 
 	dev_dbg(hsotg->dev, "%s: DxEPCTL=0x%08x\n", __func__, ctrl);
 	dwc2_writel(hsotg, ctrl, epctrl_reg);
@@ -1284,11 +1238,11 @@ static void dwc2_hsotg_start_req(struct dwc2_hsotg *hsotg,
 	/* check ep is enabled */
 	if (!(dwc2_readl(hsotg, epctrl_reg) & DXEPCTL_EPENA))
 		dev_dbg(hsotg->dev,
-		        "ep%d: failed to become enabled (DXEPCTL=0x%08x)?\n",
-		        index, dwc2_readl(hsotg, epctrl_reg));
+			"ep%d: failed to become enabled (DXEPCTL=0x%08x)?\n",
+			 index, dwc2_readl(hsotg, epctrl_reg));
 
 	dev_dbg(hsotg->dev, "%s: DXEPCTL=0x%08x\n",
-	        __func__, dwc2_readl(hsotg, epctrl_reg));
+		__func__, dwc2_readl(hsotg, epctrl_reg));
 
 	/* enable ep interrupts */
 	dwc2_hsotg_ctrl_epint(hsotg, hs_ep->index, hs_ep->dir_in, 1);
@@ -1307,72 +1261,68 @@ static void dwc2_hsotg_start_req(struct dwc2_hsotg *hsotg,
  * cleanup on completion.
  */
 static int dwc2_hsotg_map_dma(struct dwc2_hsotg *hsotg,
-                              struct dwc2_hsotg_ep *hs_ep,
-                              struct usb_request *req)
+			      struct dwc2_hsotg_ep *hs_ep,
+			     struct usb_request *req)
 {
 	int ret;
 
 	hs_ep->map_dir = hs_ep->dir_in;
 	ret = usb_gadget_map_request(&hsotg->gadget, req, hs_ep->dir_in);
-	if (ret) {
+	if (ret)
 		goto dma_error;
-	}
 
 	return 0;
 
 dma_error:
 	dev_err(hsotg->dev, "%s: failed to map buffer %p, %d bytes\n",
-	        __func__, req->buf, req->length);
+		__func__, req->buf, req->length);
 
 	return -EIO;
 }
 
 static int dwc2_hsotg_handle_unaligned_buf_start(struct dwc2_hsotg *hsotg,
-        struct dwc2_hsotg_ep *hs_ep,
-        struct dwc2_hsotg_req *hs_req)
+						 struct dwc2_hsotg_ep *hs_ep,
+						 struct dwc2_hsotg_req *hs_req)
 {
 	void *req_buf = hs_req->req.buf;
 
 	/* If dma is not being used or buffer is aligned */
-	if (!using_dma(hsotg) || !((long)req_buf & 3)) {
+	if (!using_dma(hsotg) || !((long)req_buf & 3))
 		return 0;
-	}
 
 	WARN_ON(hs_req->saved_req_buf);
 
 	dev_dbg(hsotg->dev, "%s: %s: buf=%p length=%d\n", __func__,
-	        hs_ep->ep.name, req_buf, hs_req->req.length);
+		hs_ep->ep.name, req_buf, hs_req->req.length);
 
 	hs_req->req.buf = kmalloc(hs_req->req.length, GFP_ATOMIC);
 	if (!hs_req->req.buf) {
 		hs_req->req.buf = req_buf;
 		dev_err(hsotg->dev,
-		        "%s: unable to allocate memory for bounce buffer\n",
-		        __func__);
+			"%s: unable to allocate memory for bounce buffer\n",
+			__func__);
 		return -ENOMEM;
 	}
 
 	/* Save actual buffer */
 	hs_req->saved_req_buf = req_buf;
 
-	if (hs_ep->dir_in) {
+	if (hs_ep->dir_in)
 		memcpy(hs_req->req.buf, req_buf, hs_req->req.length);
-	}
 	return 0;
 }
 
 static void
 dwc2_hsotg_handle_unaligned_buf_complete(struct dwc2_hsotg *hsotg,
-        struct dwc2_hsotg_ep *hs_ep,
-        struct dwc2_hsotg_req *hs_req)
+					 struct dwc2_hsotg_ep *hs_ep,
+					 struct dwc2_hsotg_req *hs_req)
 {
 	/* If dma is not being used or buffer was aligned */
-	if (!using_dma(hsotg) || !hs_req->saved_req_buf) {
+	if (!using_dma(hsotg) || !hs_req->saved_req_buf)
 		return;
-	}
 
 	dev_dbg(hsotg->dev, "%s: %s: status=%d actual-length=%d\n", __func__,
-	        hs_ep->ep.name, hs_req->req.status, hs_req->req.actual);
+		hs_ep->ep.name, hs_req->req.status, hs_req->req.actual);
 
 	/* Copy data from bounce buffer on successful out transfer */
 	if (!hs_ep->dir_in && !hs_req->req.status)
@@ -1401,18 +1351,15 @@ static bool dwc2_gadget_target_frame_elapsed(struct dwc2_hsotg_ep *hs_ep)
 	bool frame_overrun = hs_ep->frame_overrun;
 	u16 limit = DSTS_SOFFN_LIMIT;
 
-	if (hsotg->gadget.speed != USB_SPEED_HIGH) {
+	if (hsotg->gadget.speed != USB_SPEED_HIGH)
 		limit >>= 3;
-	}
 
-	if (!frame_overrun && current_frame >= target_frame) {
+	if (!frame_overrun && current_frame >= target_frame)
 		return true;
-	}
 
 	if (frame_overrun && current_frame >= target_frame &&
-	    ((current_frame - target_frame) < limit / 2)) {
+	    ((current_frame - target_frame) < limit / 2))
 		return true;
-	}
 
 	return false;
 }
@@ -1426,34 +1373,34 @@ static bool dwc2_gadget_target_frame_elapsed(struct dwc2_hsotg_ep *hs_ep)
  * control transfer.
  */
 static int dwc2_gadget_set_ep0_desc_chain(struct dwc2_hsotg *hsotg,
-        struct dwc2_hsotg_ep *hs_ep)
+					  struct dwc2_hsotg_ep *hs_ep)
 {
 	switch (hsotg->ep0_state) {
-		case DWC2_EP0_SETUP:
-		case DWC2_EP0_STATUS_OUT:
-			hs_ep->desc_list = hsotg->setup_desc[0];
-			hs_ep->desc_list_dma = hsotg->setup_desc_dma[0];
-			break;
-		case DWC2_EP0_DATA_IN:
-		case DWC2_EP0_STATUS_IN:
-			hs_ep->desc_list = hsotg->ctrl_in_desc;
-			hs_ep->desc_list_dma = hsotg->ctrl_in_desc_dma;
-			break;
-		case DWC2_EP0_DATA_OUT:
-			hs_ep->desc_list = hsotg->ctrl_out_desc;
-			hs_ep->desc_list_dma = hsotg->ctrl_out_desc_dma;
-			break;
-		default:
-			dev_err(hsotg->dev, "invalid EP 0 state in queue %d\n",
-			        hsotg->ep0_state);
-			return -EINVAL;
+	case DWC2_EP0_SETUP:
+	case DWC2_EP0_STATUS_OUT:
+		hs_ep->desc_list = hsotg->setup_desc[0];
+		hs_ep->desc_list_dma = hsotg->setup_desc_dma[0];
+		break;
+	case DWC2_EP0_DATA_IN:
+	case DWC2_EP0_STATUS_IN:
+		hs_ep->desc_list = hsotg->ctrl_in_desc;
+		hs_ep->desc_list_dma = hsotg->ctrl_in_desc_dma;
+		break;
+	case DWC2_EP0_DATA_OUT:
+		hs_ep->desc_list = hsotg->ctrl_out_desc;
+		hs_ep->desc_list_dma = hsotg->ctrl_out_desc_dma;
+		break;
+	default:
+		dev_err(hsotg->dev, "invalid EP 0 state in queue %d\n",
+			hsotg->ep0_state);
+		return -EINVAL;
 	}
 
 	return 0;
 }
 
 static int dwc2_hsotg_ep_queue(struct usb_ep *ep, struct usb_request *req,
-                               gfp_t gfp_flags)
+			       gfp_t gfp_flags)
 {
 	struct dwc2_hsotg_req *hs_req = our_req(req);
 	struct dwc2_hsotg_ep *hs_ep = our_ep(ep);
@@ -1465,13 +1412,17 @@ static int dwc2_hsotg_ep_queue(struct usb_ep *ep, struct usb_request *req,
 
 
 	dev_dbg(hs->dev, "%s: req %p: %d@%p, noi=%d, zero=%d, snok=%d\n",
-	        ep->name, req, req->length, req->buf, req->no_interrupt,
-	        req->zero, req->short_not_ok);
+		ep->name, req, req->length, req->buf, req->no_interrupt,
+		req->zero, req->short_not_ok);
+
+	if (hs->lx_state == DWC2_L1) {
+		dwc2_wakeup_from_lpm_l1(hs, true);
+	}
 
 	/* Prevent new request submission when controller is suspended */
 	if (hs->lx_state != DWC2_L0) {
 		dev_dbg(hs->dev, "%s: submit request only in active state\n",
-		        __func__);
+			__func__);
 		return -EAGAIN;
 	}
 
@@ -1494,35 +1445,32 @@ static int dwc2_hsotg_ep_queue(struct usb_ep *ep, struct usb_request *req,
 		maxsize = dwc2_gadget_get_desc_params(hs_ep, &mask);
 		if (hs_ep->dir_in && req->length > maxsize) {
 			dev_err(hs->dev, "wrong length %d (maxsize=%d)\n",
-			        req->length, maxsize);
+				req->length, maxsize);
 			return -EINVAL;
 		}
 
 		if (!hs_ep->dir_in && req->length > hs_ep->ep.maxpacket) {
 			dev_err(hs->dev, "ISOC OUT: wrong length %d (mps=%d)\n",
-			        req->length, hs_ep->ep.maxpacket);
+				req->length, hs_ep->ep.maxpacket);
 			return -EINVAL;
 		}
 	}
 
 	ret = dwc2_hsotg_handle_unaligned_buf_start(hs, hs_ep, hs_req);
-	if (ret) {
+	if (ret)
 		return ret;
-	}
 
 	/* if we're using DMA, sync the buffers as necessary */
 	if (using_dma(hs)) {
 		ret = dwc2_hsotg_map_dma(hs, hs_ep, req);
-		if (ret) {
+		if (ret)
 			return ret;
-		}
 	}
 	/* If using descriptor DMA configure EP0 descriptor chain pointers */
 	if (using_desc_dma(hs) && !hs_ep->index) {
 		ret = dwc2_gadget_set_ep0_desc_chain(hs, hs_ep);
-		if (ret) {
+		if (ret)
 			return ret;
-		}
 	}
 
 	first = list_empty(&hs_ep->queue);
@@ -1543,16 +1491,15 @@ static int dwc2_hsotg_ep_queue(struct usb_ep *ep, struct usb_request *req,
 				dma_addr = sg_dma_address(hs_req->req.sg);
 			}
 			dwc2_gadget_fill_isoc_desc(hs_ep, dma_addr,
-			                           hs_req->req.length);
+						   hs_req->req.length);
 		}
 		return 0;
 	}
 
 	/* Change EP direction if status phase request is after data out */
 	if (!hs_ep->index && !req->length && !hs_ep->dir_in &&
-	    hs->ep0_state == DWC2_EP0_DATA_OUT) {
+	    hs->ep0_state == DWC2_EP0_DATA_OUT)
 		hs_ep->dir_in = 1;
-	}
 
 	if (first) {
 		if (!hs_ep->isochronous) {
@@ -1570,15 +1517,14 @@ static int dwc2_hsotg_ep_queue(struct usb_ep *ep, struct usb_request *req,
 			hs->frame_number = dwc2_hsotg_read_frameno(hs);
 		}
 
-		if (hs_ep->target_frame != TARGET_FRAME_INITIAL) {
+		if (hs_ep->target_frame != TARGET_FRAME_INITIAL)
 			dwc2_hsotg_start_req(hs, hs_ep, hs_req, false);
-		}
 	}
 	return 0;
 }
 
 static int dwc2_hsotg_ep_queue_lock(struct usb_ep *ep, struct usb_request *req,
-                                    gfp_t gfp_flags)
+				    gfp_t gfp_flags)
 {
 	struct dwc2_hsotg_ep *hs_ep = our_ep(ep);
 	struct dwc2_hsotg *hs = hs_ep->parent;
@@ -1593,7 +1539,7 @@ static int dwc2_hsotg_ep_queue_lock(struct usb_ep *ep, struct usb_request *req,
 }
 
 static void dwc2_hsotg_ep_free_request(struct usb_ep *ep,
-                                       struct usb_request *req)
+				       struct usb_request *req)
 {
 	struct dwc2_hsotg_req *hs_req = our_req(req);
 
@@ -1609,7 +1555,7 @@ static void dwc2_hsotg_ep_free_request(struct usb_ep *ep,
  * submitted that need cleaning up.
  */
 static void dwc2_hsotg_complete_oursetup(struct usb_ep *ep,
-        struct usb_request *req)
+					 struct usb_request *req)
 {
 	struct dwc2_hsotg_ep *hs_ep = our_ep(ep);
 	struct dwc2_hsotg *hsotg = hs_ep->parent;
@@ -1628,18 +1574,16 @@ static void dwc2_hsotg_complete_oursetup(struct usb_ep *ep,
  * structure, or return NULL if it is not a valid endpoint.
  */
 static struct dwc2_hsotg_ep *ep_from_windex(struct dwc2_hsotg *hsotg,
-        u32 windex)
+					    u32 windex)
 {
 	int dir = (windex & USB_DIR_IN) ? 1 : 0;
 	int idx = windex & 0x7F;
 
-	if (windex >= 0x100) {
+	if (windex >= 0x100)
 		return NULL;
-	}
 
-	if (idx > hsotg->num_of_eps) {
+	if (idx > hsotg->num_of_eps)
 		return NULL;
-	}
 
 	return index_to_ep(hsotg, idx, dir);
 }
@@ -1656,15 +1600,15 @@ int dwc2_hsotg_set_test_mode(struct dwc2_hsotg *hsotg, int testmode)
 
 	dctl &= ~DCTL_TSTCTL_MASK;
 	switch (testmode) {
-		case USB_TEST_J:
-		case USB_TEST_K:
-		case USB_TEST_SE0_NAK:
-		case USB_TEST_PACKET:
-		case USB_TEST_FORCE_ENABLE:
-			dctl |= testmode << DCTL_TSTCTL_SHIFT;
-			break;
-		default:
-			return -EINVAL;
+	case USB_TEST_J:
+	case USB_TEST_K:
+	case USB_TEST_SE0_NAK:
+	case USB_TEST_PACKET:
+	case USB_TEST_FORCE_ENABLE:
+		dctl |= testmode << DCTL_TSTCTL_SHIFT;
+		break;
+	default:
+		return -EINVAL;
 	}
 	dwc2_writel(hsotg, dctl, DCTL);
 	return 0;
@@ -1681,9 +1625,9 @@ int dwc2_hsotg_set_test_mode(struct dwc2_hsotg *hsotg, int testmode)
  * an internal method of sending replies to certain control requests, etc.
  */
 static int dwc2_hsotg_send_reply(struct dwc2_hsotg *hsotg,
-                                 struct dwc2_hsotg_ep *ep,
-                                 void *buff,
-                                 int length)
+				 struct dwc2_hsotg_ep *ep,
+				void *buff,
+				int length)
 {
 	struct usb_request *req;
 	int ret;
@@ -1706,9 +1650,8 @@ static int dwc2_hsotg_send_reply(struct dwc2_hsotg *hsotg,
 	req->zero = 0;
 	req->complete = dwc2_hsotg_complete_oursetup;
 
-	if (length) {
+	if (length)
 		memcpy(req->buf, buff, length);
-	}
 
 	ret = dwc2_hsotg_ep_queue(&ep->ep, req, GFP_ATOMIC);
 	if (ret) {
@@ -1725,7 +1668,7 @@ static int dwc2_hsotg_send_reply(struct dwc2_hsotg *hsotg,
  * @ctrl: USB control request
  */
 static int dwc2_hsotg_process_req_status(struct dwc2_hsotg *hsotg,
-        struct usb_ctrlrequest *ctrl)
+					 struct usb_ctrlrequest *ctrl)
 {
 	struct dwc2_hsotg_ep *ep0 = hsotg->eps_out[0];
 	struct dwc2_hsotg_ep *ep;
@@ -1741,35 +1684,33 @@ static int dwc2_hsotg_process_req_status(struct dwc2_hsotg *hsotg,
 	}
 
 	switch (ctrl->bRequestType & USB_RECIP_MASK) {
-		case USB_RECIP_DEVICE:
-			status = hsotg->gadget.is_selfpowered <<
-			         USB_DEVICE_SELF_POWERED;
-			status |= hsotg->remote_wakeup_allowed <<
-			          USB_DEVICE_REMOTE_WAKEUP;
-			reply = cpu_to_le16(status);
-			break;
+	case USB_RECIP_DEVICE:
+		status = hsotg->gadget.is_selfpowered <<
+			 USB_DEVICE_SELF_POWERED;
+		status |= hsotg->remote_wakeup_allowed <<
+			  USB_DEVICE_REMOTE_WAKEUP;
+		reply = cpu_to_le16(status);
+		break;
 
-		case USB_RECIP_INTERFACE:
-			/* currently, the data result should be zero */
-			reply = cpu_to_le16(0);
-			break;
+	case USB_RECIP_INTERFACE:
+		/* currently, the data result should be zero */
+		reply = cpu_to_le16(0);
+		break;
 
-		case USB_RECIP_ENDPOINT:
-			ep = ep_from_windex(hsotg, le16_to_cpu(ctrl->wIndex));
-			if (!ep) {
-				return -ENOENT;
-			}
+	case USB_RECIP_ENDPOINT:
+		ep = ep_from_windex(hsotg, le16_to_cpu(ctrl->wIndex));
+		if (!ep)
+			return -ENOENT;
 
-			reply = cpu_to_le16(ep->halted ? 1 : 0);
-			break;
+		reply = cpu_to_le16(ep->halted ? 1 : 0);
+		break;
 
-		default:
-			return 0;
+	default:
+		return 0;
 	}
 
-	if (le16_to_cpu(ctrl->wLength) != 2) {
+	if (le16_to_cpu(ctrl->wLength) != 2)
 		return -EINVAL;
-	}
 
 	ret = dwc2_hsotg_send_reply(hsotg, ep0, &reply, 2);
 	if (ret) {
@@ -1791,7 +1732,7 @@ static int dwc2_hsotg_ep_sethalt(struct usb_ep *ep, int value, bool now);
 static struct dwc2_hsotg_req *get_ep_head(struct dwc2_hsotg_ep *hs_ep)
 {
 	return list_first_entry_or_null(&hs_ep->queue, struct dwc2_hsotg_req,
-	                                queue);
+					queue);
 }
 
 /**
@@ -1813,16 +1754,15 @@ static void dwc2_gadget_start_next_request(struct dwc2_hsotg_ep *hs_ep)
 		dwc2_hsotg_start_req(hsotg, hs_ep, hs_req, false);
 		return;
 	}
-	if (!hs_ep->isochronous) {
+	if (!hs_ep->isochronous)
 		return;
-	}
 
 	if (dir_in) {
 		dev_dbg(hsotg->dev, "%s: No more ISOC-IN requests\n",
-		        __func__);
+			__func__);
 	} else {
 		dev_dbg(hsotg->dev, "%s: No more ISOC-OUT requests\n",
-		        __func__);
+			__func__);
 	}
 }
 
@@ -1832,7 +1772,7 @@ static void dwc2_gadget_start_next_request(struct dwc2_hsotg_ep *hs_ep)
  * @ctrl: USB control request
  */
 static int dwc2_hsotg_process_req_feature(struct dwc2_hsotg *hsotg,
-        struct usb_ctrlrequest *ctrl)
+					  struct usb_ctrlrequest *ctrl)
 {
 	struct dwc2_hsotg_ep *ep0 = hsotg->eps_out[0];
 	struct dwc2_hsotg_req *hs_req;
@@ -1845,104 +1785,99 @@ static int dwc2_hsotg_process_req_feature(struct dwc2_hsotg *hsotg,
 	u32 wIndex;
 
 	dev_dbg(hsotg->dev, "%s: %s_FEATURE\n",
-	        __func__, set ? "SET" : "CLEAR");
+		__func__, set ? "SET" : "CLEAR");
 
 	wValue = le16_to_cpu(ctrl->wValue);
 	wIndex = le16_to_cpu(ctrl->wIndex);
 	recip = ctrl->bRequestType & USB_RECIP_MASK;
 
 	switch (recip) {
-		case USB_RECIP_DEVICE:
-			switch (wValue) {
-				case USB_DEVICE_REMOTE_WAKEUP:
-					if (set) {
-						hsotg->remote_wakeup_allowed = 1;
-					} else {
-						hsotg->remote_wakeup_allowed = 0;
-					}
-					break;
+	case USB_RECIP_DEVICE:
+		switch (wValue) {
+		case USB_DEVICE_REMOTE_WAKEUP:
+			if (set)
+				hsotg->remote_wakeup_allowed = 1;
+			else
+				hsotg->remote_wakeup_allowed = 0;
+			break;
 
-				case USB_DEVICE_TEST_MODE:
-					if ((wIndex & 0xff) != 0) {
-						return -EINVAL;
-					}
-					if (!set) {
-						return -EINVAL;
-					}
+		case USB_DEVICE_TEST_MODE:
+			if ((wIndex & 0xff) != 0)
+				return -EINVAL;
+			if (!set)
+				return -EINVAL;
 
-					hsotg->test_mode = wIndex >> 8;
-					break;
-				default:
-					return -ENOENT;
-			}
+			hsotg->test_mode = wIndex >> 8;
+			break;
+		default:
+			return -ENOENT;
+		}
+
+		ret = dwc2_hsotg_send_reply(hsotg, ep0, NULL, 0);
+		if (ret) {
+			dev_err(hsotg->dev,
+				"%s: failed to send reply\n", __func__);
+			return ret;
+		}
+		break;
+
+	case USB_RECIP_ENDPOINT:
+		ep = ep_from_windex(hsotg, wIndex);
+		if (!ep) {
+			dev_dbg(hsotg->dev, "%s: no endpoint for 0x%04x\n",
+				__func__, wIndex);
+			return -ENOENT;
+		}
+
+		switch (wValue) {
+		case USB_ENDPOINT_HALT:
+			halted = ep->halted;
+
+			if (!ep->wedged)
+				dwc2_hsotg_ep_sethalt(&ep->ep, set, true);
 
 			ret = dwc2_hsotg_send_reply(hsotg, ep0, NULL, 0);
 			if (ret) {
 				dev_err(hsotg->dev,
-				        "%s: failed to send reply\n", __func__);
+					"%s: failed to send reply\n", __func__);
 				return ret;
 			}
-			break;
 
-		case USB_RECIP_ENDPOINT:
-			ep = ep_from_windex(hsotg, wIndex);
-			if (!ep) {
-				dev_dbg(hsotg->dev, "%s: no endpoint for 0x%04x\n",
-				        __func__, wIndex);
-				return -ENOENT;
+			/*
+			 * we have to complete all requests for ep if it was
+			 * halted, and the halt was cleared by CLEAR_FEATURE
+			 */
+
+			if (!set && halted) {
+				/*
+				 * If we have request in progress,
+				 * then complete it
+				 */
+				if (ep->req) {
+					hs_req = ep->req;
+					ep->req = NULL;
+					list_del_init(&hs_req->queue);
+					if (hs_req->req.complete) {
+						spin_unlock(&hsotg->lock);
+						usb_gadget_giveback_request(
+							&ep->ep, &hs_req->req);
+						spin_lock(&hsotg->lock);
+					}
+				}
+
+				/* If we have pending request, then start it */
+				if (!ep->req)
+					dwc2_gadget_start_next_request(ep);
 			}
 
-			switch (wValue) {
-				case USB_ENDPOINT_HALT:
-					halted = ep->halted;
-
-					if (!ep->wedged) {
-						dwc2_hsotg_ep_sethalt(&ep->ep, set, true);
-					}
-
-					ret = dwc2_hsotg_send_reply(hsotg, ep0, NULL, 0);
-					if (ret) {
-						dev_err(hsotg->dev,
-						        "%s: failed to send reply\n", __func__);
-						return ret;
-					}
-
-					/*
-					 * we have to complete all requests for ep if it was
-					 * halted, and the halt was cleared by CLEAR_FEATURE
-					 */
-
-					if (!set && halted) {
-						/*
-						 * If we have request in progress,
-						 * then complete it
-						 */
-						if (ep->req) {
-							hs_req = ep->req;
-							ep->req = NULL;
-							list_del_init(&hs_req->queue);
-							if (hs_req->req.complete) {
-								spin_unlock(&hsotg->lock);
-								usb_gadget_giveback_request(
-								    &ep->ep, &hs_req->req);
-								spin_lock(&hsotg->lock);
-							}
-						}
-
-						/* If we have pending request, then start it */
-						if (!ep->req) {
-							dwc2_gadget_start_next_request(ep);
-						}
-					}
-
-					break;
-
-				default:
-					return -ENOENT;
-			}
 			break;
+
 		default:
 			return -ENOENT;
+		}
+		break;
+	default:
+		return -ENOENT;
 	}
 	return 1;
 }
@@ -1975,14 +1910,14 @@ static void dwc2_hsotg_stall_ep0(struct dwc2_hsotg *hsotg)
 	dwc2_writel(hsotg, ctrl, reg);
 
 	dev_dbg(hsotg->dev,
-	        "written DXEPCTL=0x%08x to %08x (DXEPCTL=0x%08x)\n",
-	        ctrl, reg, dwc2_readl(hsotg, reg));
+		"written DXEPCTL=0x%08x to %08x (DXEPCTL=0x%08x)\n",
+		ctrl, reg, dwc2_readl(hsotg, reg));
 
-	/*
-	 * complete won't be called, so we enqueue
-	 * setup request here
-	 */
-	dwc2_hsotg_enqueue_setup(hsotg);
+	 /*
+	  * complete won't be called, so we enqueue
+	  * setup request here
+	  */
+	 dwc2_hsotg_enqueue_setup(hsotg);
 }
 
 /**
@@ -1995,16 +1930,16 @@ static void dwc2_hsotg_stall_ep0(struct dwc2_hsotg *hsotg)
  * gadget driver).
  */
 static void dwc2_hsotg_process_control(struct dwc2_hsotg *hsotg,
-                                       struct usb_ctrlrequest *ctrl)
+				       struct usb_ctrlrequest *ctrl)
 {
 	struct dwc2_hsotg_ep *ep0 = hsotg->eps_out[0];
 	int ret = 0;
 	u32 dcfg;
 
 	dev_dbg(hsotg->dev,
-	        "ctrl Type=%02x, Req=%02x, V=%04x, I=%04x, L=%04x\n",
-	        ctrl->bRequestType, ctrl->bRequest, ctrl->wValue,
-	        ctrl->wIndex, ctrl->wLength);
+		"ctrl Type=%02x, Req=%02x, V=%04x, I=%04x, L=%04x\n",
+		ctrl->bRequestType, ctrl->bRequest, ctrl->wValue,
+		ctrl->wIndex, ctrl->wLength);
 
 	if (ctrl->wLength == 0) {
 		ep0->dir_in = 1;
@@ -2019,28 +1954,28 @@ static void dwc2_hsotg_process_control(struct dwc2_hsotg *hsotg,
 
 	if ((ctrl->bRequestType & USB_TYPE_MASK) == USB_TYPE_STANDARD) {
 		switch (ctrl->bRequest) {
-			case USB_REQ_SET_ADDRESS:
-				hsotg->connected = 1;
-				dcfg = dwc2_readl(hsotg, DCFG);
-				dcfg &= ~DCFG_DEVADDR_MASK;
-				dcfg |= (le16_to_cpu(ctrl->wValue) <<
-				         DCFG_DEVADDR_SHIFT) & DCFG_DEVADDR_MASK;
-				dwc2_writel(hsotg, dcfg, DCFG);
+		case USB_REQ_SET_ADDRESS:
+			hsotg->connected = 1;
+			dcfg = dwc2_readl(hsotg, DCFG);
+			dcfg &= ~DCFG_DEVADDR_MASK;
+			dcfg |= (le16_to_cpu(ctrl->wValue) <<
+				 DCFG_DEVADDR_SHIFT) & DCFG_DEVADDR_MASK;
+			dwc2_writel(hsotg, dcfg, DCFG);
 
-				dev_info(hsotg->dev, "new address %d\n", ctrl->wValue);
+			dev_info(hsotg->dev, "new address %d\n", ctrl->wValue);
 
-				ret = dwc2_hsotg_send_reply(hsotg, ep0, NULL, 0);
-				call_gadget_set_state(hsotg, USB_STATE_ADDRESS);
-				return;
+			ret = dwc2_hsotg_send_reply(hsotg, ep0, NULL, 0);
+			call_gadget_set_state(hsotg, USB_STATE_ADDRESS);
+			return;
 
-			case USB_REQ_GET_STATUS:
-				ret = dwc2_hsotg_process_req_status(hsotg, ctrl);
-				break;
+		case USB_REQ_GET_STATUS:
+			ret = dwc2_hsotg_process_req_status(hsotg, ctrl);
+			break;
 
-			case USB_REQ_CLEAR_FEATURE:
-			case USB_REQ_SET_FEATURE:
-				ret = dwc2_hsotg_process_req_feature(hsotg, ctrl);
-				break;
+		case USB_REQ_CLEAR_FEATURE:
+		case USB_REQ_SET_FEATURE:
+			ret = dwc2_hsotg_process_req_feature(hsotg, ctrl);
+			break;
 		}
 	}
 
@@ -2050,24 +1985,21 @@ static void dwc2_hsotg_process_control(struct dwc2_hsotg *hsotg,
 		spin_unlock(&hsotg->lock);
 		ret = hsotg->driver->setup(&hsotg->gadget, ctrl);
 		spin_lock(&hsotg->lock);
-		if (ret < 0) {
+		if (ret < 0)
 			dev_dbg(hsotg->dev, "driver->setup() ret %d\n", ret);
-		}
 	}
 
 	hsotg->delayed_status = false;
-	if (ret == USB_GADGET_DELAYED_STATUS) {
+	if (ret == USB_GADGET_DELAYED_STATUS)
 		hsotg->delayed_status = true;
-	}
 
 	/*
 	 * the request is either unhandlable, or is not formatted correctly
 	 * so respond with a STALL for the status stage to indicate failure.
 	 */
 
-	if (ret < 0) {
+	if (ret < 0)
 		dwc2_hsotg_stall_ep0(hsotg);
-	}
 }
 
 /**
@@ -2079,7 +2011,7 @@ static void dwc2_hsotg_process_control(struct dwc2_hsotg *hsotg,
  * EP0 setup packets
  */
 static void dwc2_hsotg_complete_setup(struct usb_ep *ep,
-                                      struct usb_request *req)
+				      struct usb_request *req)
 {
 	struct dwc2_hsotg_ep *hs_ep = our_ep(ep);
 	struct dwc2_hsotg *hsotg = hs_ep->parent;
@@ -2090,11 +2022,10 @@ static void dwc2_hsotg_complete_setup(struct usb_ep *ep,
 	}
 
 	spin_lock(&hsotg->lock);
-	if (req->actual == 0) {
+	if (req->actual == 0)
 		dwc2_hsotg_enqueue_setup(hsotg);
-	} else {
+	else
 		dwc2_hsotg_process_control(hsotg, req->buf);
-	}
 	spin_unlock(&hsotg->lock);
 }
 
@@ -2138,7 +2069,7 @@ static void dwc2_hsotg_enqueue_setup(struct dwc2_hsotg *hsotg)
 }
 
 static void dwc2_hsotg_program_zlp(struct dwc2_hsotg *hsotg,
-                                   struct dwc2_hsotg_ep *hs_ep)
+				   struct dwc2_hsotg_ep *hs_ep)
 {
 	u32 ctrl;
 	u8 index = hs_ep->index;
@@ -2147,23 +2078,22 @@ static void dwc2_hsotg_program_zlp(struct dwc2_hsotg *hsotg,
 
 	if (hs_ep->dir_in)
 		dev_dbg(hsotg->dev, "Sending zero-length packet on ep%d\n",
-		        index);
+			index);
 	else
 		dev_dbg(hsotg->dev, "Receiving zero-length packet on ep%d\n",
-		        index);
+			index);
 	if (using_desc_dma(hsotg)) {
 		/* Not specific buffer needed for ep0 ZLP */
 		dma_addr_t dma = hs_ep->desc_list_dma;
 
-		if (!index) {
+		if (!index)
 			dwc2_gadget_set_ep0_desc_chain(hsotg, hs_ep);
-		}
 
 		dwc2_gadget_config_nonisoc_xfer_ddma(hs_ep, dma, 0);
 	} else {
 		dwc2_writel(hsotg, DXEPTSIZ_MC(1) | DXEPTSIZ_PKTCNT(1) |
-		            DXEPTSIZ_XFERSIZE(0),
-		            epsiz_reg);
+			    DXEPTSIZ_XFERSIZE(0),
+			    epsiz_reg);
 	}
 
 	ctrl = dwc2_readl(hsotg, epctl_reg);
@@ -2187,9 +2117,9 @@ static void dwc2_hsotg_program_zlp(struct dwc2_hsotg *hsotg,
  * Note, expects the ep to already be locked as appropriate.
  */
 static void dwc2_hsotg_complete_request(struct dwc2_hsotg *hsotg,
-                                        struct dwc2_hsotg_ep *hs_ep,
-                                        struct dwc2_hsotg_req *hs_req,
-                                        int result)
+					struct dwc2_hsotg_ep *hs_ep,
+				       struct dwc2_hsotg_req *hs_req,
+				       int result)
 {
 	if (!hs_req) {
 		dev_dbg(hsotg->dev, "%s: nothing to complete?\n", __func__);
@@ -2197,20 +2127,18 @@ static void dwc2_hsotg_complete_request(struct dwc2_hsotg *hsotg,
 	}
 
 	dev_dbg(hsotg->dev, "complete: ep %p %s, req %p, %d => %p\n",
-	        hs_ep, hs_ep->ep.name, hs_req, result, hs_req->req.complete);
+		hs_ep, hs_ep->ep.name, hs_req, result, hs_req->req.complete);
 
 	/*
 	 * only replace the status if we've not already set an error
 	 * from a previous transaction
 	 */
 
-	if (hs_req->req.status == -EINPROGRESS) {
+	if (hs_req->req.status == -EINPROGRESS)
 		hs_req->req.status = result;
-	}
 
-	if (using_dma(hsotg)) {
+	if (using_dma(hsotg))
 		dwc2_hsotg_unmap_dma(hsotg, hs_ep, hs_req);
-	}
 
 	dwc2_hsotg_handle_unaligned_buf_complete(hsotg, hs_ep, hs_req);
 
@@ -2229,9 +2157,8 @@ static void dwc2_hsotg_complete_request(struct dwc2_hsotg *hsotg,
 	}
 
 	/* In DDMA don't need to proceed to starting of next ISOC request */
-	if (using_desc_dma(hsotg) && hs_ep->isochronous) {
+	if (using_desc_dma(hsotg) && hs_ep->isochronous)
 		return;
-	}
 
 	/*
 	 * Look to see if there is anything else to do. Note, the completion
@@ -2239,9 +2166,8 @@ static void dwc2_hsotg_complete_request(struct dwc2_hsotg *hsotg,
 	 * so be careful when doing this.
 	 */
 
-	if (!hs_ep->req && result >= 0) {
+	if (!hs_ep->req && result >= 0)
 		dwc2_gadget_start_next_request(hs_ep);
-	}
 }
 
 /*
@@ -2265,7 +2191,7 @@ static void dwc2_gadget_complete_isoc_request_ddma(struct dwc2_hsotg_ep *hs_ep)
 
 	/* Process only descriptors with buffer status set to DMA done */
 	while ((desc_sts & DEV_DMA_BUFF_STS_MASK) >>
-	       DEV_DMA_BUFF_STS_SHIFT == DEV_DMA_BUFF_STS_DMADONE) {
+		DEV_DMA_BUFF_STS_SHIFT == DEV_DMA_BUFF_STS_DMADONE) {
 
 		hs_req = get_ep_head(hs_ep);
 		if (!hs_req) {
@@ -2276,31 +2202,29 @@ static void dwc2_gadget_complete_isoc_request_ddma(struct dwc2_hsotg_ep *hs_ep)
 
 		/* Check completion status */
 		if ((desc_sts & DEV_DMA_STS_MASK) >> DEV_DMA_STS_SHIFT ==
-		    DEV_DMA_STS_SUCC) {
+			DEV_DMA_STS_SUCC) {
 			mask = hs_ep->dir_in ? DEV_DMA_ISOC_TX_NBYTES_MASK :
-			       DEV_DMA_ISOC_RX_NBYTES_MASK;
+				DEV_DMA_ISOC_RX_NBYTES_MASK;
 			ureq->actual = ureq->length - ((desc_sts & mask) >>
-			                               DEV_DMA_ISOC_NBYTES_SHIFT);
+				DEV_DMA_ISOC_NBYTES_SHIFT);
 
 			/* Adjust actual len for ISOC Out if len is
 			 * not align of 4
 			 */
-			if (!hs_ep->dir_in && ureq->length & 0x3) {
+			if (!hs_ep->dir_in && ureq->length & 0x3)
 				ureq->actual += 4 - (ureq->length & 0x3);
-			}
 
 			/* Set actual frame number for completed transfers */
 			ureq->frame_number =
-			    (desc_sts & DEV_DMA_ISOC_FRNUM_MASK) >>
-			    DEV_DMA_ISOC_FRNUM_SHIFT;
+				(desc_sts & DEV_DMA_ISOC_FRNUM_MASK) >>
+				DEV_DMA_ISOC_FRNUM_SHIFT;
 		}
 
 		dwc2_hsotg_complete_request(hsotg, hs_ep, hs_req, 0);
 
 		hs_ep->compl_desc++;
-		if (hs_ep->compl_desc > (MAX_DMA_DESC_NUM_HS_ISOC - 1)) {
+		if (hs_ep->compl_desc > (MAX_DMA_DESC_NUM_HS_ISOC - 1))
 			hs_ep->compl_desc = 0;
-		}
 		desc_sts = hs_ep->desc_list[hs_ep->compl_desc].status;
 	}
 }
@@ -2318,9 +2242,8 @@ static void dwc2_gadget_handle_isoc_bna(struct dwc2_hsotg_ep *hs_ep)
 {
 	struct dwc2_hsotg *hsotg = hs_ep->parent;
 
-	if (!hs_ep->dir_in) {
+	if (!hs_ep->dir_in)
 		dwc2_flush_rx_fifo(hsotg);
-	}
 	dwc2_hsotg_complete_request(hsotg, hs_ep, get_ep_head(hs_ep), 0);
 
 	hs_ep->target_frame = TARGET_FRAME_INITIAL;
@@ -2351,13 +2274,12 @@ static void dwc2_hsotg_rx_data(struct dwc2_hsotg *hsotg, int ep_idx, int size)
 		int ptr;
 
 		dev_dbg(hsotg->dev,
-		        "%s: FIFO %d bytes on ep%d but no req (DXEPCTl=0x%08x)\n",
-		        __func__, size, ep_idx, epctl);
+			"%s: FIFO %d bytes on ep%d but no req (DXEPCTl=0x%08x)\n",
+			 __func__, size, ep_idx, epctl);
 
 		/* dump the data from the FIFO, we've nothing we can do */
-		for (ptr = 0; ptr < size; ptr += 4) {
+		for (ptr = 0; ptr < size; ptr += 4)
 			(void)dwc2_readl(hsotg, EPFIFO(ep_idx));
-		}
 
 		return;
 	}
@@ -2367,7 +2289,7 @@ static void dwc2_hsotg_rx_data(struct dwc2_hsotg *hsotg, int ep_idx, int size)
 	max_req = hs_req->req.length - read_ptr;
 
 	dev_dbg(hsotg->dev, "%s: read %d/%d, done %d/%d\n",
-	        __func__, to_read, max_req, read_ptr, hs_req->req.length);
+		__func__, to_read, max_req, read_ptr, hs_req->req.length);
 
 	if (to_read > max_req) {
 		/*
@@ -2388,7 +2310,7 @@ static void dwc2_hsotg_rx_data(struct dwc2_hsotg *hsotg, int ep_idx, int size)
 	 * alignment of the data.
 	 */
 	dwc2_readl_rep(hsotg, EPFIFO(ep_idx),
-	               hs_req->req.buf + read_ptr, to_read);
+		       hs_req->req.buf + read_ptr, to_read);
 }
 
 /**
@@ -2431,15 +2353,13 @@ static unsigned int dwc2_gadget_get_xfersize_ddma(struct dwc2_hsotg_ep *hs_ep)
 	u32 mps = hs_ep->ep.maxpacket;
 	int dir_in = hs_ep->dir_in;
 
-	if (!desc) {
+	if (!desc)
 		return -EINVAL;
-	}
 
 	/* Interrupt OUT EP with mps not multiple of 4 */
 	if (hs_ep->index)
-		if (usb_endpoint_xfer_int(ep_desc) && !dir_in && (mps % 4)) {
+		if (usb_endpoint_xfer_int(ep_desc) && !dir_in && (mps % 4))
 			bytes_rem_correction = 4 - (mps % 4);
-		}
 
 	for (i = 0; i < hs_ep->desc_count; ++i) {
 		status = desc->status;
@@ -2448,11 +2368,10 @@ static unsigned int dwc2_gadget_get_xfersize_ddma(struct dwc2_hsotg_ep *hs_ep)
 
 		if (status & DEV_DMA_STS_MASK)
 			dev_err(hsotg->dev, "descriptor %d closed with %x\n",
-			        i, status & DEV_DMA_STS_MASK);
+				i, status & DEV_DMA_STS_MASK);
 
-		if (status & DEV_DMA_L) {
+		if (status & DEV_DMA_L)
 			break;
-		}
 
 		desc++;
 	}
@@ -2490,9 +2409,8 @@ static void dwc2_hsotg_handle_outdone(struct dwc2_hsotg *hsotg, int epnum)
 		return;
 	}
 
-	if (using_desc_dma(hsotg)) {
+	if (using_desc_dma(hsotg))
 		size_left = dwc2_gadget_get_xfersize_ddma(hs_ep);
-	}
 
 	if (using_dma(hsotg)) {
 		unsigned int size_done;
@@ -2520,7 +2438,7 @@ static void dwc2_hsotg_handle_outdone(struct dwc2_hsotg *hsotg, int epnum)
 
 	if (req->actual < req->length && req->short_not_ok) {
 		dev_dbg(hsotg->dev, "%s: got %d/%d (short not ok) => error\n",
-		        __func__, req->actual, req->length);
+			__func__, req->actual, req->length);
 
 		/*
 		 * todo - what should we return here? there's no one else
@@ -2532,9 +2450,8 @@ static void dwc2_hsotg_handle_outdone(struct dwc2_hsotg *hsotg, int epnum)
 	if (!using_desc_dma(hsotg) && epnum == 0 &&
 	    hsotg->ep0_state == DWC2_EP0_DATA_OUT) {
 		/* Move to STATUS IN */
-		if (!hsotg->delayed_status) {
+		if (!hsotg->delayed_status)
 			dwc2_hsotg_ep0_zlp(hsotg, true);
-		}
 	}
 
 	/* Set actual frame number for completed transfers */
@@ -2576,58 +2493,56 @@ static void dwc2_hsotg_handle_rx(struct dwc2_hsotg *hsotg)
 	size >>= GRXSTS_BYTECNT_SHIFT;
 
 	dev_dbg(hsotg->dev, "%s: GRXSTSP=0x%08x (%d@%d)\n",
-	        __func__, grxstsr, size, epnum);
+		__func__, grxstsr, size, epnum);
 
 	switch ((status & GRXSTS_PKTSTS_MASK) >> GRXSTS_PKTSTS_SHIFT) {
-		case GRXSTS_PKTSTS_GLOBALOUTNAK:
-			dev_dbg(hsotg->dev, "GLOBALOUTNAK\n");
-			break;
+	case GRXSTS_PKTSTS_GLOBALOUTNAK:
+		dev_dbg(hsotg->dev, "GLOBALOUTNAK\n");
+		break;
 
-		case GRXSTS_PKTSTS_OUTDONE:
-			dev_dbg(hsotg->dev, "OutDone (Frame=0x%08x)\n",
-			        dwc2_hsotg_read_frameno(hsotg));
+	case GRXSTS_PKTSTS_OUTDONE:
+		dev_dbg(hsotg->dev, "OutDone (Frame=0x%08x)\n",
+			dwc2_hsotg_read_frameno(hsotg));
 
-			if (!using_dma(hsotg)) {
-				dwc2_hsotg_handle_outdone(hsotg, epnum);
-			}
-			break;
+		if (!using_dma(hsotg))
+			dwc2_hsotg_handle_outdone(hsotg, epnum);
+		break;
 
-		case GRXSTS_PKTSTS_SETUPDONE:
-			dev_dbg(hsotg->dev,
-			        "SetupDone (Frame=0x%08x, DOPEPCTL=0x%08x)\n",
-			        dwc2_hsotg_read_frameno(hsotg),
-			        dwc2_readl(hsotg, DOEPCTL(0)));
-			/*
-			 * Call dwc2_hsotg_handle_outdone here if it was not called from
-			 * GRXSTS_PKTSTS_OUTDONE. That is, if the core didn't
-			 * generate GRXSTS_PKTSTS_OUTDONE for setup packet.
-			 */
-			if (hsotg->ep0_state == DWC2_EP0_SETUP) {
-				dwc2_hsotg_handle_outdone(hsotg, epnum);
-			}
-			break;
+	case GRXSTS_PKTSTS_SETUPDONE:
+		dev_dbg(hsotg->dev,
+			"SetupDone (Frame=0x%08x, DOPEPCTL=0x%08x)\n",
+			dwc2_hsotg_read_frameno(hsotg),
+			dwc2_readl(hsotg, DOEPCTL(0)));
+		/*
+		 * Call dwc2_hsotg_handle_outdone here if it was not called from
+		 * GRXSTS_PKTSTS_OUTDONE. That is, if the core didn't
+		 * generate GRXSTS_PKTSTS_OUTDONE for setup packet.
+		 */
+		if (hsotg->ep0_state == DWC2_EP0_SETUP)
+			dwc2_hsotg_handle_outdone(hsotg, epnum);
+		break;
 
-		case GRXSTS_PKTSTS_OUTRX:
-			dwc2_hsotg_rx_data(hsotg, epnum, size);
-			break;
+	case GRXSTS_PKTSTS_OUTRX:
+		dwc2_hsotg_rx_data(hsotg, epnum, size);
+		break;
 
-		case GRXSTS_PKTSTS_SETUPRX:
-			dev_dbg(hsotg->dev,
-			        "SetupRX (Frame=0x%08x, DOPEPCTL=0x%08x)\n",
-			        dwc2_hsotg_read_frameno(hsotg),
-			        dwc2_readl(hsotg, DOEPCTL(0)));
+	case GRXSTS_PKTSTS_SETUPRX:
+		dev_dbg(hsotg->dev,
+			"SetupRX (Frame=0x%08x, DOPEPCTL=0x%08x)\n",
+			dwc2_hsotg_read_frameno(hsotg),
+			dwc2_readl(hsotg, DOEPCTL(0)));
 
-			WARN_ON(hsotg->ep0_state != DWC2_EP0_SETUP);
+		WARN_ON(hsotg->ep0_state != DWC2_EP0_SETUP);
 
-			dwc2_hsotg_rx_data(hsotg, epnum, size);
-			break;
+		dwc2_hsotg_rx_data(hsotg, epnum, size);
+		break;
 
-		default:
-			dev_warn(hsotg->dev, "%s: unknown status %08x\n",
-			         __func__, grxstsr);
+	default:
+		dev_warn(hsotg->dev, "%s: unknown status %08x\n",
+			 __func__, grxstsr);
 
-			dwc2_hsotg_dump(hsotg);
-			break;
+		dwc2_hsotg_dump(hsotg);
+		break;
 	}
 }
 
@@ -2638,14 +2553,14 @@ static void dwc2_hsotg_handle_rx(struct dwc2_hsotg *hsotg)
 static u32 dwc2_hsotg_ep0_mps(unsigned int mps)
 {
 	switch (mps) {
-		case 64:
-			return D0EPCTL_MPS_64;
-		case 32:
-			return D0EPCTL_MPS_32;
-		case 16:
-			return D0EPCTL_MPS_16;
-		case 8:
-			return D0EPCTL_MPS_8;
+	case 64:
+		return D0EPCTL_MPS_64;
+	case 32:
+		return D0EPCTL_MPS_32;
+	case 16:
+		return D0EPCTL_MPS_16;
+	case 8:
+		return D0EPCTL_MPS_8;
 	}
 
 	/* bad max packet size, warn and return invalid result */
@@ -2665,35 +2580,31 @@ static u32 dwc2_hsotg_ep0_mps(unsigned int mps)
  * the hardware control registers to reflect this.
  */
 static void dwc2_hsotg_set_ep_maxpacket(struct dwc2_hsotg *hsotg,
-                                        unsigned int ep, unsigned int mps,
-                                        unsigned int mc, unsigned int dir_in)
+					unsigned int ep, unsigned int mps,
+					unsigned int mc, unsigned int dir_in)
 {
 	struct dwc2_hsotg_ep *hs_ep;
 	u32 reg;
 
 	hs_ep = index_to_ep(hsotg, ep, dir_in);
-	if (!hs_ep) {
+	if (!hs_ep)
 		return;
-	}
 
 	if (ep == 0) {
 		u32 mps_bytes = mps;
 
 		/* EP0 is a special case */
 		mps = dwc2_hsotg_ep0_mps(mps_bytes);
-		if (mps > 3) {
+		if (mps > 3)
 			goto bad_mps;
-		}
 		hs_ep->ep.maxpacket = mps_bytes;
 		hs_ep->mc = 1;
 	} else {
-		if (mps > 1024) {
+		if (mps > 1024)
 			goto bad_mps;
-		}
 		hs_ep->mc = mc;
-		if (mc > 3) {
+		if (mc > 3)
 			goto bad_mps;
-		}
 		hs_ep->ep.maxpacket = mps;
 	}
 
@@ -2723,12 +2634,12 @@ bad_mps:
 static void dwc2_hsotg_txfifo_flush(struct dwc2_hsotg *hsotg, unsigned int idx)
 {
 	dwc2_writel(hsotg, GRSTCTL_TXFNUM(idx) | GRSTCTL_TXFFLSH,
-	            GRSTCTL);
+		    GRSTCTL);
 
 	/* wait until the fifo is flushed */
 	if (dwc2_hsotg_wait_bit_clear(hsotg, GRSTCTL, GRSTCTL_TXFFLSH, 100))
 		dev_warn(hsotg->dev, "%s: timeout flushing fifo GRSTCTL_TXFFLSH\n",
-		         __func__);
+			 __func__);
 }
 
 /**
@@ -2740,7 +2651,7 @@ static void dwc2_hsotg_txfifo_flush(struct dwc2_hsotg *hsotg, unsigned int idx)
  * make an attempt to write data into the FIFO.
  */
 static int dwc2_hsotg_trytx(struct dwc2_hsotg *hsotg,
-                            struct dwc2_hsotg_ep *hs_ep)
+			    struct dwc2_hsotg_ep *hs_ep)
 {
 	struct dwc2_hsotg_req *hs_req = hs_ep->req;
 
@@ -2751,13 +2662,13 @@ static int dwc2_hsotg_trytx(struct dwc2_hsotg *hsotg,
 		 */
 		if (hs_ep->index != 0)
 			dwc2_hsotg_ctrl_epint(hsotg, hs_ep->index,
-			                      hs_ep->dir_in, 0);
+					      hs_ep->dir_in, 0);
 		return 0;
 	}
 
 	if (hs_req->req.actual < hs_req->req.length) {
 		dev_dbg(hsotg->dev, "trying to write more for ep%d\n",
-		        hs_ep->index);
+			hs_ep->index);
 		return dwc2_hsotg_write_fifo(hsotg, hs_ep, hs_req);
 	}
 
@@ -2773,7 +2684,7 @@ static int dwc2_hsotg_trytx(struct dwc2_hsotg *hsotg,
  * call the relevant completion routines.
  */
 static void dwc2_hsotg_complete_in(struct dwc2_hsotg *hsotg,
-                                   struct dwc2_hsotg_ep *hs_ep)
+				   struct dwc2_hsotg_ep *hs_ep)
 {
 	struct dwc2_hsotg_req *hs_req = hs_ep->req;
 	u32 epsize = dwc2_readl(hsotg, DIEPTSIZ(hs_ep->index));
@@ -2801,7 +2712,7 @@ static void dwc2_hsotg_complete_in(struct dwc2_hsotg *hsotg,
 			ret = dwc2_hsotg_set_test_mode(hsotg, hsotg->test_mode);
 			if (ret < 0) {
 				dev_dbg(hsotg->dev, "Invalid Test #%d\n",
-				        hsotg->test_mode);
+					hsotg->test_mode);
 				dwc2_hsotg_stall_ep0(hsotg);
 				return;
 			}
@@ -2823,7 +2734,7 @@ static void dwc2_hsotg_complete_in(struct dwc2_hsotg *hsotg,
 		size_left = dwc2_gadget_get_xfersize_ddma(hs_ep);
 		if (size_left < 0)
 			dev_err(hsotg->dev, "error parsing DDMA results %d\n",
-			        size_left);
+				size_left);
 	} else {
 		size_left = DXEPTSIZ_XFERSIZE_GET(epsize);
 	}
@@ -2833,11 +2744,11 @@ static void dwc2_hsotg_complete_in(struct dwc2_hsotg *hsotg,
 
 	if (hs_req->req.actual != size_done)
 		dev_dbg(hsotg->dev, "%s: adjusting size done %d => %d\n",
-		        __func__, hs_req->req.actual, size_done);
+			__func__, hs_req->req.actual, size_done);
 
 	hs_req->req.actual = size_done;
 	dev_dbg(hsotg->dev, "req->length:%d req->actual:%d req->zero:%d\n",
-	        hs_req->req.length, hs_req->req.actual, hs_req->req.zero);
+		hs_req->req.length, hs_req->req.actual, hs_req->req.zero);
 
 	if (!size_left && hs_req->req.actual < hs_req->req.length) {
 		dev_dbg(hsotg->dev, "%s trying more for req...\n", __func__);
@@ -2880,7 +2791,7 @@ static void dwc2_hsotg_complete_in(struct dwc2_hsotg *hsotg,
  * epint_reg with coresponding mask.
  */
 static u32 dwc2_gadget_read_ep_interrupts(struct dwc2_hsotg *hsotg,
-        unsigned int idx, int dir_in)
+					  unsigned int idx, int dir_in)
 {
 	u32 epmsk_reg = dir_in ? DIEPMSK : DOEPMSK;
 	u32 epint_reg = dir_in ? DIEPINT(idx) : DOEPINT(idx);
@@ -2941,13 +2852,12 @@ static void dwc2_gadget_handle_ep_disabled(struct dwc2_hsotg_ep *hs_ep)
 		}
 	}
 
-	if (!hs_ep->isochronous) {
+	if (!hs_ep->isochronous)
 		return;
-	}
 
 	if (list_empty(&hs_ep->queue)) {
 		dev_dbg(hsotg->dev, "%s: complete_ep 0x%p, ep->queue empty!\n",
-		        __func__, hs_ep);
+			__func__, hs_ep);
 		return;
 	}
 
@@ -2957,7 +2867,7 @@ static void dwc2_gadget_handle_ep_disabled(struct dwc2_hsotg_ep *hs_ep)
 			hs_req->req.frame_number = hs_ep->target_frame;
 			hs_req->req.actual = 0;
 			dwc2_hsotg_complete_request(hsotg, hs_ep, hs_req,
-			                            -ENODATA);
+						    -ENODATA);
 		}
 		dwc2_gadget_incr_frame_num(hs_ep);
 		/* Update current frame number value. */
@@ -2982,9 +2892,8 @@ static void dwc2_gadget_handle_out_token_ep_disabled(struct dwc2_hsotg_ep *ep)
 	struct dwc2_hsotg_req *hs_req;
 	int dir_in = ep->dir_in;
 
-	if (dir_in || !ep->isochronous) {
+	if (dir_in || !ep->isochronous)
 		return;
-	}
 
 	if (using_desc_dma(hsotg)) {
 		if (ep->target_frame == TARGET_FRAME_INITIAL) {
@@ -3001,11 +2910,10 @@ static void dwc2_gadget_handle_out_token_ep_disabled(struct dwc2_hsotg_ep *ep)
 		ep->target_frame = hsotg->frame_number;
 		if (ep->interval > 1) {
 			ctrl = dwc2_readl(hsotg, DOEPCTL(ep->index));
-			if (ep->target_frame & 0x1) {
+			if (ep->target_frame & 0x1)
 				ctrl |= DXEPCTL_SETODDFR;
-			} else {
+			else
 				ctrl |= DXEPCTL_SETEVENFR;
-			}
 
 			dwc2_writel(hsotg, ctrl, DOEPCTL(ep->index));
 		}
@@ -3024,14 +2932,13 @@ static void dwc2_gadget_handle_out_token_ep_disabled(struct dwc2_hsotg_ep *ep)
 		hsotg->frame_number = dwc2_hsotg_read_frameno(hsotg);
 	}
 
-	if (!ep->req) {
+	if (!ep->req)
 		dwc2_gadget_start_next_request(ep);
-	}
 
 }
 
 static void dwc2_hsotg_ep_stop_xfr(struct dwc2_hsotg *hsotg,
-                                   struct dwc2_hsotg_ep *hs_ep);
+				   struct dwc2_hsotg_ep *hs_ep);
 
 /**
  * dwc2_gadget_handle_nak - handle NAK interrupt
@@ -3054,9 +2961,8 @@ static void dwc2_gadget_handle_nak(struct dwc2_hsotg_ep *hs_ep)
 	int dir_in = hs_ep->dir_in;
 	u32 ctrl;
 
-	if (!dir_in || !hs_ep->isochronous) {
+	if (!dir_in || !hs_ep->isochronous)
 		return;
-	}
 
 	if (hs_ep->target_frame == TARGET_FRAME_INITIAL) {
 
@@ -3087,27 +2993,24 @@ static void dwc2_gadget_handle_nak(struct dwc2_hsotg_ep *hs_ep)
 		hs_ep->target_frame = hsotg->frame_number;
 		if (hs_ep->interval > 1) {
 			u32 ctrl = dwc2_readl(hsotg,
-			                      DIEPCTL(hs_ep->index));
-			if (hs_ep->target_frame & 0x1) {
+					      DIEPCTL(hs_ep->index));
+			if (hs_ep->target_frame & 0x1)
 				ctrl |= DXEPCTL_SETODDFR;
-			} else {
+			else
 				ctrl |= DXEPCTL_SETEVENFR;
-			}
 
 			dwc2_writel(hsotg, ctrl, DIEPCTL(hs_ep->index));
 		}
 	}
 
-	if (using_desc_dma(hsotg)) {
+	if (using_desc_dma(hsotg))
 		return;
-	}
 
 	ctrl = dwc2_readl(hsotg, DIEPCTL(hs_ep->index));
-	if (ctrl & DXEPCTL_EPENA) {
+	if (ctrl & DXEPCTL_EPENA)
 		dwc2_hsotg_ep_stop_xfr(hsotg, hs_ep);
-	} else {
+	else
 		dwc2_hsotg_txfifo_flush(hsotg, hs_ep->fifo_index);
-	}
 
 	while (dwc2_gadget_target_frame_elapsed(hs_ep)) {
 		hs_req = get_ep_head(hs_ep);
@@ -3122,9 +3025,8 @@ static void dwc2_gadget_handle_nak(struct dwc2_hsotg_ep *hs_ep)
 		hsotg->frame_number = dwc2_hsotg_read_frameno(hsotg);
 	}
 
-	if (!hs_ep->req) {
+	if (!hs_ep->req)
 		dwc2_gadget_start_next_request(hs_ep);
-	}
 }
 
 /**
@@ -3136,7 +3038,7 @@ static void dwc2_gadget_handle_nak(struct dwc2_hsotg_ep *hs_ep)
  * Process and clear any interrupt pending for an individual endpoint
  */
 static void dwc2_hsotg_epint(struct dwc2_hsotg *hsotg, unsigned int idx,
-                             int dir_in)
+			     int dir_in)
 {
 	struct dwc2_hsotg_ep *hs_ep = index_to_ep(hsotg, idx, dir_in);
 	u32 epint_reg = dir_in ? DIEPINT(idx) : DOEPINT(idx);
@@ -3151,17 +3053,16 @@ static void dwc2_hsotg_epint(struct dwc2_hsotg *hsotg, unsigned int idx,
 
 	if (!hs_ep) {
 		dev_err(hsotg->dev, "%s:Interrupt for unconfigured ep%d(%s)\n",
-		        __func__, idx, dir_in ? "in" : "out");
+			__func__, idx, dir_in ? "in" : "out");
 		return;
 	}
 
 	dev_dbg(hsotg->dev, "%s: ep%d(%s) DxEPINT=0x%08x\n",
-	        __func__, idx, dir_in ? "in" : "out", ints);
+		__func__, idx, dir_in ? "in" : "out", ints);
 
 	/* Don't process XferCompl interrupt if it is a setup packet */
-	if (idx == 0 && (ints & (DXEPINT_SETUP | DXEPINT_SETUP_RCVD))) {
+	if (idx == 0 && (ints & (DXEPINT_SETUP | DXEPINT_SETUP_RCVD)))
 		ints &= ~DXEPINT_XFERCOMPL;
-	}
 
 	/*
 	 * Don't process XferCompl interrupt in DDMA if EP0 is still in SETUP
@@ -3170,15 +3071,14 @@ static void dwc2_hsotg_epint(struct dwc2_hsotg *hsotg, unsigned int idx,
 	 * exit from setup phase of control transfer.
 	 */
 	if (using_desc_dma(hsotg) && idx == 0 && !hs_ep->dir_in &&
-	    hsotg->ep0_state == DWC2_EP0_SETUP && !(ints & DXEPINT_SETUP)) {
+	    hsotg->ep0_state == DWC2_EP0_SETUP && !(ints & DXEPINT_SETUP))
 		ints &= ~DXEPINT_XFERCOMPL;
-	}
 
 	if (ints & DXEPINT_XFERCOMPL) {
 		dev_dbg(hsotg->dev,
-		        "%s: XferCompl: DxEPCTL=0x%08x, DXEPTSIZ=%08x\n",
-		        __func__, dwc2_readl(hsotg, epctl_reg),
-		        dwc2_readl(hsotg, epsiz_reg));
+			"%s: XferCompl: DxEPCTL=0x%08x, DXEPTSIZ=%08x\n",
+			__func__, dwc2_readl(hsotg, epctl_reg),
+			dwc2_readl(hsotg, epsiz_reg));
 
 		/* In DDMA handle isochronous requests separately */
 		if (using_desc_dma(hsotg) && hs_ep->isochronous) {
@@ -3189,39 +3089,32 @@ static void dwc2_hsotg_epint(struct dwc2_hsotg *hsotg, unsigned int idx,
 			 * need to look at completing IN requests here
 			 * if operating slave mode
 			 */
-			if (!hs_ep->isochronous || !(ints & DXEPINT_NAKINTRPT)) {
+			if (!hs_ep->isochronous || !(ints & DXEPINT_NAKINTRPT))
 				dwc2_hsotg_complete_in(hsotg, hs_ep);
-			}
 
-			if (idx == 0 && !hs_ep->req) {
+			if (idx == 0 && !hs_ep->req)
 				dwc2_hsotg_enqueue_setup(hsotg);
-			}
 		} else if (using_dma(hsotg)) {
 			/*
 			 * We're using DMA, we need to fire an OutDone here
 			 * as we ignore the RXFIFO.
 			 */
-			if (!hs_ep->isochronous || !(ints & DXEPINT_OUTTKNEPDIS)) {
+			if (!hs_ep->isochronous || !(ints & DXEPINT_OUTTKNEPDIS))
 				dwc2_hsotg_handle_outdone(hsotg, idx);
-			}
 		}
 	}
 
-	if (ints & DXEPINT_EPDISBLD) {
+	if (ints & DXEPINT_EPDISBLD)
 		dwc2_gadget_handle_ep_disabled(hs_ep);
-	}
 
-	if (ints & DXEPINT_OUTTKNEPDIS) {
+	if (ints & DXEPINT_OUTTKNEPDIS)
 		dwc2_gadget_handle_out_token_ep_disabled(hs_ep);
-	}
 
-	if (ints & DXEPINT_NAKINTRPT) {
+	if (ints & DXEPINT_NAKINTRPT)
 		dwc2_gadget_handle_nak(hs_ep);
-	}
 
-	if (ints & DXEPINT_AHBERR) {
+	if (ints & DXEPINT_AHBERR)
 		dev_dbg(hsotg->dev, "%s: AHBErr\n", __func__);
-	}
 
 	if (ints & DXEPINT_SETUP) {  /* Setup or Timeout */
 		dev_dbg(hsotg->dev, "%s: Setup/Timeout\n",  __func__);
@@ -3234,11 +3127,10 @@ static void dwc2_hsotg_epint(struct dwc2_hsotg *hsotg, unsigned int idx,
 			 * the setup here.
 			 */
 
-			if (dir_in) {
+			if (dir_in)
 				WARN_ON_ONCE(1);
-			} else {
+			else
 				dwc2_hsotg_handle_outdone(hsotg, 0);
-			}
 		}
 	}
 
@@ -3249,55 +3141,52 @@ static void dwc2_hsotg_epint(struct dwc2_hsotg *hsotg, unsigned int idx,
 		if (hsotg->ep0_state == DWC2_EP0_DATA_OUT) {
 			/* Move to STATUS IN for DDMA */
 			if (using_desc_dma(hsotg)) {
-				if (!hsotg->delayed_status) {
+				if (!hsotg->delayed_status)
 					dwc2_hsotg_ep0_zlp(hsotg, true);
-				} else
-					/* In case of 3 stage Control Write with delayed
-					 * status, when Status IN transfer started
-					 * before STSPHSERCVD asserted, NAKSTS bit not
-					 * cleared by CNAK in dwc2_hsotg_start_req()
-					 * function. Clear now NAKSTS to allow complete
-					 * transfer.
-					 */
+				else
+				/* In case of 3 stage Control Write with delayed
+				 * status, when Status IN transfer started
+				 * before STSPHSERCVD asserted, NAKSTS bit not
+				 * cleared by CNAK in dwc2_hsotg_start_req()
+				 * function. Clear now NAKSTS to allow complete
+				 * transfer.
+				 */
 					dwc2_set_bit(hsotg, DIEPCTL(0),
-					             DXEPCTL_CNAK);
+						     DXEPCTL_CNAK);
 			}
 		}
 
 	}
 
-	if (ints & DXEPINT_BACK2BACKSETUP) {
+	if (ints & DXEPINT_BACK2BACKSETUP)
 		dev_dbg(hsotg->dev, "%s: B2BSetup/INEPNakEff\n", __func__);
-	}
 
 	if (ints & DXEPINT_BNAINTR) {
 		dev_dbg(hsotg->dev, "%s: BNA interrupt\n", __func__);
-		if (hs_ep->isochronous) {
+		if (hs_ep->isochronous)
 			dwc2_gadget_handle_isoc_bna(hs_ep);
-		}
 	}
 
 	if (dir_in && !hs_ep->isochronous) {
 		/* not sure if this is important, but we'll clear it anyway */
 		if (ints & DXEPINT_INTKNTXFEMP) {
 			dev_dbg(hsotg->dev, "%s: ep%d: INTknTXFEmpMsk\n",
-			        __func__, idx);
+				__func__, idx);
 		}
 
 		/* this probably means something bad is happening */
 		if (ints & DXEPINT_INTKNEPMIS) {
 			dev_warn(hsotg->dev, "%s: ep%d: INTknEP\n",
-			         __func__, idx);
+				 __func__, idx);
 		}
 
 		/* FIFO has space or is empty (see GAHBCFG) */
 		if (hsotg->dedicated_fifos &&
 		    ints & DXEPINT_TXFEMP) {
 			dev_dbg(hsotg->dev, "%s: ep%d: TxFIFOEmpty\n",
-			        __func__, idx);
-			if (!using_dma(hsotg)) {
+				__func__, idx);
+			if (!using_dma(hsotg))
 				dwc2_hsotg_trytx(hsotg, hs_ep);
-			}
 		}
 	}
 }
@@ -3330,32 +3219,32 @@ static void dwc2_hsotg_irq_enumdone(struct dwc2_hsotg *hsotg)
 
 	/* catch both EnumSpd_FS and EnumSpd_FS48 */
 	switch ((dsts & DSTS_ENUMSPD_MASK) >> DSTS_ENUMSPD_SHIFT) {
-		case DSTS_ENUMSPD_FS:
-		case DSTS_ENUMSPD_FS48:
-			hsotg->gadget.speed = USB_SPEED_FULL;
-			ep0_mps = EP0_MPS_LIMIT;
-			ep_mps = 1023;
-			break;
+	case DSTS_ENUMSPD_FS:
+	case DSTS_ENUMSPD_FS48:
+		hsotg->gadget.speed = USB_SPEED_FULL;
+		ep0_mps = EP0_MPS_LIMIT;
+		ep_mps = 1023;
+		break;
 
-		case DSTS_ENUMSPD_HS:
-			hsotg->gadget.speed = USB_SPEED_HIGH;
-			ep0_mps = EP0_MPS_LIMIT;
-			ep_mps = 1024;
-			break;
+	case DSTS_ENUMSPD_HS:
+		hsotg->gadget.speed = USB_SPEED_HIGH;
+		ep0_mps = EP0_MPS_LIMIT;
+		ep_mps = 1024;
+		break;
 
-		case DSTS_ENUMSPD_LS:
-			hsotg->gadget.speed = USB_SPEED_LOW;
-			ep0_mps = 8;
-			ep_mps = 8;
-			/*
-			 * note, we don't actually support LS in this driver at the
-			 * moment, and the documentation seems to imply that it isn't
-			 * supported by the PHYs on some of the devices.
-			 */
-			break;
+	case DSTS_ENUMSPD_LS:
+		hsotg->gadget.speed = USB_SPEED_LOW;
+		ep0_mps = 8;
+		ep_mps = 8;
+		/*
+		 * note, we don't actually support LS in this driver at the
+		 * moment, and the documentation seems to imply that it isn't
+		 * supported by the PHYs on some of the devices.
+		 */
+		break;
 	}
 	dev_info(hsotg->dev, "new device is %s\n",
-	         usb_speed_string(hsotg->gadget.speed));
+		 usb_speed_string(hsotg->gadget.speed));
 
 	/*
 	 * we should now know the maximum packet size for an
@@ -3370,10 +3259,10 @@ static void dwc2_hsotg_irq_enumdone(struct dwc2_hsotg *hsotg)
 		for (i = 1; i < hsotg->num_of_eps; i++) {
 			if (hsotg->eps_in[i])
 				dwc2_hsotg_set_ep_maxpacket(hsotg, i, ep_mps,
-				                            0, 1);
+							    0, 1);
 			if (hsotg->eps_out[i])
 				dwc2_hsotg_set_ep_maxpacket(hsotg, i, ep_mps,
-				                            0, 0);
+							    0, 0);
 		}
 	}
 
@@ -3382,8 +3271,8 @@ static void dwc2_hsotg_irq_enumdone(struct dwc2_hsotg *hsotg)
 	dwc2_hsotg_enqueue_setup(hsotg);
 
 	dev_dbg(hsotg->dev, "EP0: DIEPCTL0=0x%08x, DOEPCTL0=0x%08x\n",
-	        dwc2_readl(hsotg, DIEPCTL0),
-	        dwc2_readl(hsotg, DOEPCTL0));
+		dwc2_readl(hsotg, DIEPCTL0),
+		dwc2_readl(hsotg, DOEPCTL0));
 }
 
 /**
@@ -3396,8 +3285,8 @@ static void dwc2_hsotg_irq_enumdone(struct dwc2_hsotg *hsotg)
  * completed with the given result code.
  */
 static void kill_all_requests(struct dwc2_hsotg *hsotg,
-                              struct dwc2_hsotg_ep *ep,
-                              int result)
+			      struct dwc2_hsotg_ep *ep,
+			      int result)
 {
 	unsigned int size;
 
@@ -3409,13 +3298,11 @@ static void kill_all_requests(struct dwc2_hsotg *hsotg,
 		dwc2_hsotg_complete_request(hsotg, ep, req, result);
 	}
 
-	if (!hsotg->dedicated_fifos) {
+	if (!hsotg->dedicated_fifos)
 		return;
-	}
 	size = (dwc2_readl(hsotg, DTXFSTS(ep->fifo_index)) & 0xffff) * 4;
-	if (size < ep->fifo_size) {
+	if (size < ep->fifo_size)
 		dwc2_hsotg_txfifo_flush(hsotg, ep->fifo_index);
-	}
 }
 
 /**
@@ -3430,9 +3317,8 @@ void dwc2_hsotg_disconnect(struct dwc2_hsotg *hsotg)
 {
 	unsigned int ep;
 
-	if (!hsotg->connected) {
+	if (!hsotg->connected)
 		return;
-	}
 
 	hsotg->connected = 0;
 	hsotg->test_mode = 0;
@@ -3441,10 +3327,10 @@ void dwc2_hsotg_disconnect(struct dwc2_hsotg *hsotg)
 	for (ep = 0; ep < hsotg->num_of_eps; ep++) {
 		if (hsotg->eps_in[ep])
 			kill_all_requests(hsotg, hsotg->eps_in[ep],
-			                  -ESHUTDOWN);
+					  -ESHUTDOWN);
 		if (hsotg->eps_out[ep])
 			kill_all_requests(hsotg, hsotg->eps_out[ep],
-			                  -ESHUTDOWN);
+					  -ESHUTDOWN);
 	}
 
 	call_gadget(hsotg, disconnect);
@@ -3467,30 +3353,26 @@ static void dwc2_hsotg_irq_fifoempty(struct dwc2_hsotg *hsotg, bool periodic)
 	for (epno = 0; epno < hsotg->num_of_eps; epno++) {
 		ep = index_to_ep(hsotg, epno, 1);
 
-		if (!ep) {
+		if (!ep)
 			continue;
-		}
 
-		if (!ep->dir_in) {
+		if (!ep->dir_in)
 			continue;
-		}
 
 		if ((periodic && !ep->periodic) ||
-		    (!periodic && ep->periodic)) {
+		    (!periodic && ep->periodic))
 			continue;
-		}
 
 		ret = dwc2_hsotg_trytx(hsotg, ep);
-		if (ret < 0) {
+		if (ret < 0)
 			break;
-		}
 	}
 }
 
 /* IRQ flags which will trigger a retry around the IRQ loop */
 #define IRQ_RETRY_MASK (GINTSTS_NPTXFEMP | \
-                        GINTSTS_PTXFEMP |  \
-                        GINTSTS_RXFLVL)
+			GINTSTS_PTXFEMP |  \
+			GINTSTS_RXFLVL)
 
 static int dwc2_hsotg_ep_disable(struct usb_ep *ep);
 /**
@@ -3501,7 +3383,7 @@ static int dwc2_hsotg_ep_disable(struct usb_ep *ep);
  * Issue a soft reset to the core, and await the core finishing it.
  */
 void dwc2_hsotg_core_init_disconnected(struct dwc2_hsotg *hsotg,
-                                       bool is_usb_reset)
+				       bool is_usb_reset)
 {
 	u32 intmsk;
 	u32 val;
@@ -3513,18 +3395,15 @@ void dwc2_hsotg_core_init_disconnected(struct dwc2_hsotg *hsotg,
 	kill_all_requests(hsotg, hsotg->eps_out[0], -ECONNRESET);
 
 	if (!is_usb_reset) {
-		if (dwc2_core_reset(hsotg, true)) {
+		if (dwc2_core_reset(hsotg, true))
 			return;
-		}
 	} else {
 		/* all endpoints should be shutdown */
 		for (ep = 1; ep < hsotg->num_of_eps; ep++) {
-			if (hsotg->eps_in[ep]) {
+			if (hsotg->eps_in[ep])
 				dwc2_hsotg_ep_disable(&hsotg->eps_in[ep]->ep);
-			}
-			if (hsotg->eps_out[ep]) {
+			if (hsotg->eps_out[ep])
 				dwc2_hsotg_ep_disable(&hsotg->eps_out[ep]->ep);
-			}
 		}
 	}
 
@@ -3540,36 +3419,33 @@ void dwc2_hsotg_core_init_disconnected(struct dwc2_hsotg *hsotg,
 
 	/* remove the HNP/SRP and set the PHY */
 	usbcfg &= ~(GUSBCFG_SRPCAP | GUSBCFG_HNPCAP);
-	dwc2_writel(hsotg, usbcfg, GUSBCFG);
+        dwc2_writel(hsotg, usbcfg, GUSBCFG);
 
 	dwc2_phy_init(hsotg, true);
 
 	dwc2_hsotg_init_fifo(hsotg);
 
-	if (!is_usb_reset) {
+	if (!is_usb_reset)
 		dwc2_set_bit(hsotg, DCTL, DCTL_SFTDISCON);
-	}
 
 	dcfg |= DCFG_EPMISCNT(1);
 
 	switch (hsotg->params.speed) {
-		case DWC2_SPEED_PARAM_LOW:
-			dcfg |= DCFG_DEVSPD_LS;
-			break;
-		case DWC2_SPEED_PARAM_FULL:
-			if (hsotg->params.phy_type == DWC2_PHY_TYPE_PARAM_FS) {
-				dcfg |= DCFG_DEVSPD_FS48;
-			} else {
-				dcfg |= DCFG_DEVSPD_FS;
-			}
-			break;
-		default:
-			dcfg |= DCFG_DEVSPD_HS;
+	case DWC2_SPEED_PARAM_LOW:
+		dcfg |= DCFG_DEVSPD_LS;
+		break;
+	case DWC2_SPEED_PARAM_FULL:
+		if (hsotg->params.phy_type == DWC2_PHY_TYPE_PARAM_FS)
+			dcfg |= DCFG_DEVSPD_FS48;
+		else
+			dcfg |= DCFG_DEVSPD_FS;
+		break;
+	default:
+		dcfg |= DCFG_DEVSPD_HS;
 	}
 
-	if (hsotg->params.ipg_isoc_en) {
+	if (hsotg->params.ipg_isoc_en)
 		dcfg |= DCFG_IPG_ISOC_SUPPORDED;
-	}
 
 	dwc2_writel(hsotg, dcfg,  DCFG);
 
@@ -3579,37 +3455,34 @@ void dwc2_hsotg_core_init_disconnected(struct dwc2_hsotg *hsotg,
 	/* Clear any pending interrupts */
 	dwc2_writel(hsotg, 0xffffffff, GINTSTS);
 	intmsk = GINTSTS_ERLYSUSP | GINTSTS_SESSREQINT |
-	         GINTSTS_GOUTNAKEFF | GINTSTS_GINNAKEFF |
-	         GINTSTS_USBRST | GINTSTS_RESETDET |
-	         GINTSTS_ENUMDONE | GINTSTS_OTGINT |
-	         GINTSTS_USBSUSP | GINTSTS_WKUPINT |
-	         GINTSTS_LPMTRANRCVD;
+		GINTSTS_GOUTNAKEFF | GINTSTS_GINNAKEFF |
+		GINTSTS_USBRST | GINTSTS_RESETDET |
+		GINTSTS_ENUMDONE | GINTSTS_OTGINT |
+		GINTSTS_USBSUSP | GINTSTS_WKUPINT |
+		GINTSTS_LPMTRANRCVD;
 
-	if (!using_desc_dma(hsotg)) {
+	if (!using_desc_dma(hsotg))
 		intmsk |= GINTSTS_INCOMPL_SOIN | GINTSTS_INCOMPL_SOOUT;
-	}
 
-	if (!hsotg->params.external_id_pin_ctl) {
+	if (!hsotg->params.external_id_pin_ctl)
 		intmsk |= GINTSTS_CONIDSTSCHNG;
-	}
 
 	dwc2_writel(hsotg, intmsk, GINTMSK);
 
 	if (using_dma(hsotg)) {
 		dwc2_writel(hsotg, GAHBCFG_GLBL_INTR_EN | GAHBCFG_DMA_EN |
-		            hsotg->params.ahbcfg,
-		            GAHBCFG);
+			    hsotg->params.ahbcfg,
+			    GAHBCFG);
 
 		/* Set DDMA mode support in the core if needed */
-		if (using_desc_dma(hsotg)) {
+		if (using_desc_dma(hsotg))
 			dwc2_set_bit(hsotg, DCFG, DCFG_DESCDMA_EN);
-		}
 
 	} else {
 		dwc2_writel(hsotg, ((hsotg->dedicated_fifos) ?
-		                    (GAHBCFG_NP_TXF_EMP_LVL |
-		                     GAHBCFG_P_TXF_EMP_LVL) : 0) |
-		            GAHBCFG_GLBL_INTR_EN, GAHBCFG);
+						(GAHBCFG_NP_TXF_EMP_LVL |
+						 GAHBCFG_P_TXF_EMP_LVL) : 0) |
+			    GAHBCFG_GLBL_INTR_EN, GAHBCFG);
 	}
 
 	/*
@@ -3619,20 +3492,20 @@ void dwc2_hsotg_core_init_disconnected(struct dwc2_hsotg *hsotg,
 	 */
 
 	dwc2_writel(hsotg, ((hsotg->dedicated_fifos && !using_dma(hsotg)) ?
-	                    DIEPMSK_TXFIFOEMPTY | DIEPMSK_INTKNTXFEMPMSK : 0) |
-	            DIEPMSK_EPDISBLDMSK | DIEPMSK_XFERCOMPLMSK |
-	            DIEPMSK_TIMEOUTMSK | DIEPMSK_AHBERRMSK,
-	            DIEPMSK);
+		DIEPMSK_TXFIFOEMPTY | DIEPMSK_INTKNTXFEMPMSK : 0) |
+		DIEPMSK_EPDISBLDMSK | DIEPMSK_XFERCOMPLMSK |
+		DIEPMSK_TIMEOUTMSK | DIEPMSK_AHBERRMSK,
+		DIEPMSK);
 
 	/*
 	 * don't need XferCompl, we get that from RXFIFO in slave mode. In
 	 * DMA mode we may need this and StsPhseRcvd.
 	 */
 	dwc2_writel(hsotg, (using_dma(hsotg) ? (DIEPMSK_XFERCOMPLMSK |
-	                                        DOEPMSK_STSPHSERCVDMSK) : 0) |
-	            DOEPMSK_EPDISBLDMSK | DOEPMSK_AHBERRMSK |
-	            DOEPMSK_SETUPMSK,
-	            DOEPMSK);
+		DOEPMSK_STSPHSERCVDMSK) : 0) |
+		DOEPMSK_EPDISBLDMSK | DOEPMSK_AHBERRMSK |
+		DOEPMSK_SETUPMSK,
+		DOEPMSK);
 
 	/* Enable BNA interrupt for DDMA */
 	if (using_desc_dma(hsotg)) {
@@ -3641,15 +3514,14 @@ void dwc2_hsotg_core_init_disconnected(struct dwc2_hsotg *hsotg,
 	}
 
 	/* Enable Service Interval mode if supported */
-	if (using_desc_dma(hsotg) && hsotg->params.service_interval) {
+	if (using_desc_dma(hsotg) && hsotg->params.service_interval)
 		dwc2_set_bit(hsotg, DCTL, DCTL_SERVICE_INTERVAL_SUPPORTED);
-	}
 
 	dwc2_writel(hsotg, 0, DAINTMSK);
 
 	dev_dbg(hsotg->dev, "EP0: DIEPCTL0=0x%08x, DOEPCTL0=0x%08x\n",
-	        dwc2_readl(hsotg, DIEPCTL0),
-	        dwc2_readl(hsotg, DOEPCTL0));
+		dwc2_readl(hsotg, DIEPCTL0),
+		dwc2_readl(hsotg, DOEPCTL0));
 
 	/* enable in and out endpoint interrupts */
 	dwc2_hsotg_en_gsint(hsotg, GINTSTS_OEPINT | GINTSTS_IEPINT);
@@ -3659,9 +3531,8 @@ void dwc2_hsotg_core_init_disconnected(struct dwc2_hsotg *hsotg,
 	 * the data. In DMA mode, we get events from the FIFO but also
 	 * things we cannot process, so do not use it.
 	 */
-	if (!using_dma(hsotg)) {
+	if (!using_dma(hsotg))
 		dwc2_hsotg_en_gsint(hsotg, GINTSTS_RXFLVL);
-	}
 
 	/* Enable interrupts for EP0 in and out */
 	dwc2_hsotg_ctrl_epint(hsotg, 0, 0, 1);
@@ -3682,31 +3553,29 @@ void dwc2_hsotg_core_init_disconnected(struct dwc2_hsotg *hsotg,
 
 	/* set to read 1 8byte packet */
 	dwc2_writel(hsotg, DXEPTSIZ_MC(1) | DXEPTSIZ_PKTCNT(1) |
-	            DXEPTSIZ_XFERSIZE(8), DOEPTSIZ0);
+	       DXEPTSIZ_XFERSIZE(8), DOEPTSIZ0);
 
 	dwc2_writel(hsotg, dwc2_hsotg_ep0_mps(hsotg->eps_out[0]->ep.maxpacket) |
-	            DXEPCTL_CNAK | DXEPCTL_EPENA |
-	            DXEPCTL_USBACTEP,
-	            DOEPCTL0);
+	       DXEPCTL_CNAK | DXEPCTL_EPENA |
+	       DXEPCTL_USBACTEP,
+	       DOEPCTL0);
 
 	/* enable, but don't activate EP0in */
 	dwc2_writel(hsotg, dwc2_hsotg_ep0_mps(hsotg->eps_out[0]->ep.maxpacket) |
-	            DXEPCTL_USBACTEP, DIEPCTL0);
+	       DXEPCTL_USBACTEP, DIEPCTL0);
 
 	/* clear global NAKs */
 	val = DCTL_CGOUTNAK | DCTL_CGNPINNAK;
-	if (!is_usb_reset) {
+	if (!is_usb_reset)
 		val |= DCTL_SFTDISCON;
-	}
 	dwc2_set_bit(hsotg, DCTL, val);
 
 	/* configure the core to support LPM */
 	dwc2_gadget_init_lpm(hsotg);
 
 	/* program GREFCLK register if needed */
-	if (using_desc_dma(hsotg) && hsotg->params.service_interval) {
+	if (using_desc_dma(hsotg) && hsotg->params.service_interval)
 		dwc2_gadget_program_ref_clk(hsotg);
-	}
 
 	/* must be at-least 3ms to allow bus to see disconnect */
 	mdelay(3);
@@ -3716,8 +3585,8 @@ void dwc2_hsotg_core_init_disconnected(struct dwc2_hsotg *hsotg,
 	dwc2_hsotg_enqueue_setup(hsotg);
 
 	dev_dbg(hsotg->dev, "EP0: DIEPCTL0=0x%08x, DOEPCTL0=0x%08x\n",
-	        dwc2_readl(hsotg, DIEPCTL0),
-	        dwc2_readl(hsotg, DOEPCTL0));
+		dwc2_readl(hsotg, DIEPCTL0),
+		dwc2_readl(hsotg, DOEPCTL0));
 }
 
 void dwc2_hsotg_core_disconnect(struct dwc2_hsotg *hsotg)
@@ -3729,9 +3598,8 @@ void dwc2_hsotg_core_disconnect(struct dwc2_hsotg *hsotg)
 void dwc2_hsotg_core_connect(struct dwc2_hsotg *hsotg)
 {
 	/* remove the soft-disconnect and let's go */
-	if (!hsotg->role_sw || (dwc2_readl(hsotg, GOTGCTL) & GOTGCTL_BSESVLD)) {
+	if (!hsotg->role_sw || (dwc2_readl(hsotg, GOTGCTL) & GOTGCTL_BSESVLD))
 		dwc2_clear_bit(hsotg, DCTL, DCTL_SFTDISCON);
-	}
 }
 
 /**
@@ -3761,9 +3629,8 @@ static void dwc2_gadget_handle_incomplete_isoc_in(struct dwc2_hsotg *hsotg)
 	for (idx = 1; idx < hsotg->num_of_eps; idx++) {
 		hs_ep = hsotg->eps_in[idx];
 		/* Proceed only unmasked ISOC EPs */
-		if ((BIT(idx) & ~daintmsk) || !hs_ep->isochronous) {
+		if ((BIT(idx) & ~daintmsk) || !hs_ep->isochronous)
 			continue;
-		}
 
 		epctrl = dwc2_readl(hsotg, DIEPCTL(idx));
 		if ((epctrl & DXEPCTL_EPENA) &&
@@ -3808,9 +3675,8 @@ static void dwc2_gadget_handle_incomplete_isoc_out(struct dwc2_hsotg *hsotg)
 	for (idx = 1; idx < hsotg->num_of_eps; idx++) {
 		hs_ep = hsotg->eps_out[idx];
 		/* Proceed only unmasked ISOC EPs */
-		if ((BIT(idx) & ~daintmsk) || !hs_ep->isochronous) {
+		if ((BIT(idx) & ~daintmsk) || !hs_ep->isochronous)
 			continue;
-		}
 
 		epctrl = dwc2_readl(hsotg, DOEPCTL(idx));
 		if ((epctrl & DXEPCTL_EPENA) &&
@@ -3844,9 +3710,8 @@ static irqreturn_t dwc2_hsotg_irq(int irq, void *pw)
 	u32 gintsts;
 	u32 gintmsk;
 
-	if (!dwc2_is_device_mode(hsotg)) {
+	if (!dwc2_is_device_mode(hsotg))
 		return IRQ_NONE;
-	}
 
 	spin_lock(&hsotg->lock);
 irq_retry:
@@ -3854,7 +3719,7 @@ irq_retry:
 	gintmsk = dwc2_readl(hsotg, GINTMSK);
 
 	dev_dbg(hsotg->dev, "%s: %08x %08x (%08x) retry %d\n",
-	        __func__, gintsts, gintsts & gintmsk, gintmsk, retry_count);
+		__func__, gintsts, gintsts & gintmsk, gintmsk, retry_count);
 
 	gintsts &= gintmsk;
 
@@ -3864,9 +3729,14 @@ irq_retry:
 		dwc2_writel(hsotg, GINTSTS_RESETDET, GINTSTS);
 
 		/* This event must be used only if controller is suspended */
-		if (hsotg->in_ppd && hsotg->lx_state == DWC2_L2) {
+		if (hsotg->in_ppd && hsotg->lx_state == DWC2_L2)
 			dwc2_exit_partial_power_down(hsotg, 0, true);
-		}
+
+		/* Exit gadget mode clock gating. */
+		if (hsotg->params.power_down ==
+		    DWC2_POWER_DOWN_PARAM_NONE && hsotg->bus_suspended &&
+		    !hsotg->params.no_clock_gating)
+			dwc2_gadget_exit_clock_gating(hsotg, 0);
 
 		hsotg->lx_state = DWC2_L0;
 	}
@@ -3876,7 +3746,7 @@ irq_retry:
 
 		dev_dbg(hsotg->dev, "%s: USBRst\n", __func__);
 		dev_dbg(hsotg->dev, "GNPTXSTS=%08x\n",
-		        dwc2_readl(hsotg, GNPTXSTS));
+			dwc2_readl(hsotg, GNPTXSTS));
 
 		dwc2_writel(hsotg, GINTSTS_USBRST, GINTSTS);
 
@@ -3913,17 +3783,15 @@ irq_retry:
 		dev_dbg(hsotg->dev, "%s: daint=%08x\n", __func__, daint);
 
 		for (ep = 0; ep < hsotg->num_of_eps && daint_out;
-		     ep++, daint_out >>= 1) {
-			if (daint_out & 1) {
+						ep++, daint_out >>= 1) {
+			if (daint_out & 1)
 				dwc2_hsotg_epint(hsotg, ep, 0);
-			}
 		}
 
 		for (ep = 0; ep < hsotg->num_of_eps  && daint_in;
-		     ep++, daint_in >>= 1) {
-			if (daint_in & 1) {
+						ep++, daint_in >>= 1) {
+			if (daint_in & 1)
 				dwc2_hsotg_epint(hsotg, ep, 1);
-			}
 		}
 	}
 
@@ -3990,9 +3858,8 @@ irq_retry:
 		for (idx = 1; idx < hsotg->num_of_eps; idx++) {
 			hs_ep = hsotg->eps_out[idx];
 			/* Proceed only unmasked ISOC EPs */
-			if (BIT(idx) & ~daintmsk) {
+			if (BIT(idx) & ~daintmsk)
 				continue;
-			}
 
 			epctrl = dwc2_readl(hsotg, DOEPCTL(idx));
 
@@ -4006,9 +3873,8 @@ irq_retry:
 
 			//Non-ISOC EP's
 			if (hs_ep->halted) {
-				if (!(epctrl & DXEPCTL_EPENA)) {
+				if (!(epctrl & DXEPCTL_EPENA))
 					epctrl |= DXEPCTL_EPENA;
-				}
 				epctrl |= DXEPCTL_EPDIS;
 				epctrl |= DXEPCTL_STALL;
 				dwc2_writel(hsotg, epctrl, DOEPCTL(idx));
@@ -4026,27 +3892,23 @@ irq_retry:
 		dwc2_hsotg_dump(hsotg);
 	}
 
-	if (gintsts & GINTSTS_INCOMPL_SOIN) {
+	if (gintsts & GINTSTS_INCOMPL_SOIN)
 		dwc2_gadget_handle_incomplete_isoc_in(hsotg);
-	}
 
-	if (gintsts & GINTSTS_INCOMPL_SOOUT) {
+	if (gintsts & GINTSTS_INCOMPL_SOOUT)
 		dwc2_gadget_handle_incomplete_isoc_out(hsotg);
-	}
 
 	/*
 	 * if we've had fifo events, we should try and go around the
 	 * loop again to see if there's any point in returning yet.
 	 */
 
-	if (gintsts & IRQ_RETRY_MASK && --retry_count > 0) {
+	if (gintsts & IRQ_RETRY_MASK && --retry_count > 0)
 		goto irq_retry;
-	}
 
 	/* Check WKUP_ALERT interrupt*/
-	if (hsotg->params.service_interval) {
+	if (hsotg->params.service_interval)
 		dwc2_gadget_wkup_alert_handler(hsotg);
-	}
 
 	spin_unlock(&hsotg->lock);
 
@@ -4054,51 +3916,50 @@ irq_retry:
 }
 
 static void dwc2_hsotg_ep_stop_xfr(struct dwc2_hsotg *hsotg,
-                                   struct dwc2_hsotg_ep *hs_ep)
+				   struct dwc2_hsotg_ep *hs_ep)
 {
 	u32 epctrl_reg;
 	u32 epint_reg;
 
 	epctrl_reg = hs_ep->dir_in ? DIEPCTL(hs_ep->index) :
-	             DOEPCTL(hs_ep->index);
+		DOEPCTL(hs_ep->index);
 	epint_reg = hs_ep->dir_in ? DIEPINT(hs_ep->index) :
-	            DOEPINT(hs_ep->index);
+		DOEPINT(hs_ep->index);
 
 	dev_dbg(hsotg->dev, "%s: stopping transfer on %s\n", __func__,
-	        hs_ep->name);
+		hs_ep->name);
 
 	if (hs_ep->dir_in) {
 		if (hsotg->dedicated_fifos || hs_ep->periodic) {
 			dwc2_set_bit(hsotg, epctrl_reg, DXEPCTL_SNAK);
 			/* Wait for Nak effect */
 			if (dwc2_hsotg_wait_bit_set(hsotg, epint_reg,
-			                            DXEPINT_INEPNAKEFF, 100))
+						    DXEPINT_INEPNAKEFF, 100))
 				dev_warn(hsotg->dev,
-				         "%s: timeout DIEPINT.NAKEFF\n",
-				         __func__);
+					 "%s: timeout DIEPINT.NAKEFF\n",
+					 __func__);
 		} else {
 			dwc2_set_bit(hsotg, DCTL, DCTL_SGNPINNAK);
 			/* Wait for Nak effect */
 			if (dwc2_hsotg_wait_bit_set(hsotg, GINTSTS,
-			                            GINTSTS_GINNAKEFF, 100))
+						    GINTSTS_GINNAKEFF, 100))
 				dev_warn(hsotg->dev,
-				         "%s: timeout GINTSTS.GINNAKEFF\n",
-				         __func__);
+					 "%s: timeout GINTSTS.GINNAKEFF\n",
+					 __func__);
 		}
 	} else {
 		/* Mask GINTSTS_GOUTNAKEFF interrupt */
 		dwc2_hsotg_disable_gsint(hsotg, GINTSTS_GOUTNAKEFF);
 
-		if (!(dwc2_readl(hsotg, GINTSTS) & GINTSTS_GOUTNAKEFF)) {
+		if (!(dwc2_readl(hsotg, GINTSTS) & GINTSTS_GOUTNAKEFF))
 			dwc2_set_bit(hsotg, DCTL, DCTL_SGOUTNAK);
-		}
 
 		if (!using_dma(hsotg)) {
 			/* Wait for GINTSTS_RXFLVL interrupt */
 			if (dwc2_hsotg_wait_bit_set(hsotg, GINTSTS,
-			                            GINTSTS_RXFLVL, 100)) {
+						    GINTSTS_RXFLVL, 100)) {
 				dev_warn(hsotg->dev, "%s: timeout GINTSTS.RXFLVL\n",
-				         __func__);
+					 __func__);
 			} else {
 				/*
 				 * Pop GLOBAL OUT NAK status packet from RxFIFO
@@ -4110,9 +3971,9 @@ static void dwc2_hsotg_ep_stop_xfr(struct dwc2_hsotg *hsotg,
 
 		/* Wait for global nak to take effect */
 		if (dwc2_hsotg_wait_bit_set(hsotg, GINTSTS,
-		                            GINTSTS_GOUTNAKEFF, 100))
+					    GINTSTS_GOUTNAKEFF, 100))
 			dev_warn(hsotg->dev, "%s: timeout GINTSTS.GOUTNAKEFF\n",
-			         __func__);
+				 __func__);
 	}
 
 	/* Disable ep */
@@ -4121,7 +3982,7 @@ static void dwc2_hsotg_ep_stop_xfr(struct dwc2_hsotg *hsotg,
 	/* Wait for ep to be disabled */
 	if (dwc2_hsotg_wait_bit_set(hsotg, epint_reg, DXEPINT_EPDISBLD, 100))
 		dev_warn(hsotg->dev,
-		         "%s: timeout DOEPCTL.EPDisable\n", __func__);
+			 "%s: timeout DOEPCTL.EPDisable\n", __func__);
 
 	/* Clear EPDISBLD interrupt */
 	dwc2_set_bit(hsotg, epint_reg, DXEPINT_EPDISBLD);
@@ -4129,19 +3990,17 @@ static void dwc2_hsotg_ep_stop_xfr(struct dwc2_hsotg *hsotg,
 	if (hs_ep->dir_in) {
 		unsigned short fifo_index;
 
-		if (hsotg->dedicated_fifos || hs_ep->periodic) {
+		if (hsotg->dedicated_fifos || hs_ep->periodic)
 			fifo_index = hs_ep->fifo_index;
-		} else {
+		else
 			fifo_index = 0;
-		}
 
 		/* Flush TX FIFO */
 		dwc2_flush_tx_fifo(hsotg, fifo_index);
 
 		/* Clear Global In NP NAK in Shared FIFO for non periodic ep */
-		if (!hsotg->dedicated_fifos && !hs_ep->periodic) {
+		if (!hsotg->dedicated_fifos && !hs_ep->periodic)
 			dwc2_set_bit(hsotg, DCTL, DCTL_CGNPINNAK);
-		}
 
 	} else {
 		/* Remove global NAKs */
@@ -4157,7 +4016,7 @@ static void dwc2_hsotg_ep_stop_xfr(struct dwc2_hsotg *hsotg,
  * This is called from the USB gadget code's usb_ep_enable().
  */
 static int dwc2_hsotg_ep_enable(struct usb_ep *ep,
-                                const struct usb_endpoint_descriptor *desc)
+				const struct usb_endpoint_descriptor *desc)
 {
 	struct dwc2_hsotg_ep *hs_ep = our_ep(ep);
 	struct dwc2_hsotg *hsotg = hs_ep->parent;
@@ -4175,9 +4034,9 @@ static int dwc2_hsotg_ep_enable(struct usb_ep *ep,
 	int desc_num;
 
 	dev_dbg(hsotg->dev,
-	        "%s: ep %s: a 0x%02x, attr 0x%02x, mps 0x%04x, intr %d\n",
-	        __func__, ep->name, desc->bEndpointAddress, desc->bmAttributes,
-	        desc->wMaxPacketSize, desc->bInterval);
+		"%s: ep %s: a 0x%02x, attr 0x%02x, mps 0x%04x, intr %d\n",
+		__func__, ep->name, desc->bEndpointAddress, desc->bmAttributes,
+		desc->wMaxPacketSize, desc->bInterval);
 
 	/* not to be called for EP0 */
 	if (index == 0) {
@@ -4199,7 +4058,7 @@ static int dwc2_hsotg_ep_enable(struct usb_ep *ep,
 	if (using_desc_dma(hsotg) && ep_type == USB_ENDPOINT_XFER_ISOC &&
 	    dir_in && desc->bInterval > 10) {
 		dev_err(hsotg->dev,
-		        "%s: ISOC IN, DDMA: bInterval>10 not supported!\n", __func__);
+			"%s: ISOC IN, DDMA: bInterval>10 not supported!\n", __func__);
 		return -EINVAL;
 	}
 
@@ -4207,7 +4066,7 @@ static int dwc2_hsotg_ep_enable(struct usb_ep *ep,
 	if (using_desc_dma(hsotg) && ep_type == USB_ENDPOINT_XFER_ISOC &&
 	    !dir_in && mc > 1) {
 		dev_err(hsotg->dev,
-		        "%s: ISOC OUT, DDMA: HB not supported!\n", __func__);
+			"%s: ISOC OUT, DDMA: HB not supported!\n", __func__);
 		return -EINVAL;
 	}
 
@@ -4217,19 +4076,18 @@ static int dwc2_hsotg_ep_enable(struct usb_ep *ep,
 	epctrl = dwc2_readl(hsotg, epctrl_reg);
 
 	dev_dbg(hsotg->dev, "%s: read DxEPCTL=0x%08x from 0x%08x\n",
-	        __func__, epctrl, epctrl_reg);
+		__func__, epctrl, epctrl_reg);
 
-	if (using_desc_dma(hsotg) && ep_type == USB_ENDPOINT_XFER_ISOC) {
+	if (using_desc_dma(hsotg) && ep_type == USB_ENDPOINT_XFER_ISOC)
 		desc_num = MAX_DMA_DESC_NUM_HS_ISOC;
-	} else {
+	else
 		desc_num = MAX_DMA_DESC_NUM_GENERIC;
-	}
 
 	/* Allocate DMA descriptor chain for non-ctrl endpoints */
 	if (using_desc_dma(hsotg) && !hs_ep->desc_list) {
 		hs_ep->desc_list = dmam_alloc_coherent(hsotg->dev,
-		                                       desc_num * sizeof(struct dwc2_dma_desc),
-		                                       &hs_ep->desc_list_dma, GFP_ATOMIC);
+			desc_num * sizeof(struct dwc2_dma_desc),
+			&hs_ep->desc_list_dma, GFP_ATOMIC);
 		if (!hs_ep->desc_list) {
 			ret = -ENOMEM;
 			goto error2;
@@ -4258,46 +4116,44 @@ static int dwc2_hsotg_ep_enable(struct usb_ep *ep,
 	hs_ep->interval = desc->bInterval;
 
 	switch (ep_type) {
-		case USB_ENDPOINT_XFER_ISOC:
-			epctrl |= DXEPCTL_EPTYPE_ISO;
-			epctrl |= DXEPCTL_SETEVENFR;
-			hs_ep->isochronous = 1;
+	case USB_ENDPOINT_XFER_ISOC:
+		epctrl |= DXEPCTL_EPTYPE_ISO;
+		epctrl |= DXEPCTL_SETEVENFR;
+		hs_ep->isochronous = 1;
+		hs_ep->interval = 1 << (desc->bInterval - 1);
+		hs_ep->target_frame = TARGET_FRAME_INITIAL;
+		hs_ep->next_desc = 0;
+		hs_ep->compl_desc = 0;
+		if (dir_in) {
+			hs_ep->periodic = 1;
+			mask = dwc2_readl(hsotg, DIEPMSK);
+			mask |= DIEPMSK_NAKMSK;
+			dwc2_writel(hsotg, mask, DIEPMSK);
+		} else {
+			epctrl |= DXEPCTL_SNAK;
+			mask = dwc2_readl(hsotg, DOEPMSK);
+			mask |= DOEPMSK_OUTTKNEPDISMSK;
+			dwc2_writel(hsotg, mask, DOEPMSK);
+		}
+		break;
+
+	case USB_ENDPOINT_XFER_BULK:
+		epctrl |= DXEPCTL_EPTYPE_BULK;
+		break;
+
+	case USB_ENDPOINT_XFER_INT:
+		if (dir_in)
+			hs_ep->periodic = 1;
+
+		if (hsotg->gadget.speed == USB_SPEED_HIGH)
 			hs_ep->interval = 1 << (desc->bInterval - 1);
-			hs_ep->target_frame = TARGET_FRAME_INITIAL;
-			hs_ep->next_desc = 0;
-			hs_ep->compl_desc = 0;
-			if (dir_in) {
-				hs_ep->periodic = 1;
-				mask = dwc2_readl(hsotg, DIEPMSK);
-				mask |= DIEPMSK_NAKMSK;
-				dwc2_writel(hsotg, mask, DIEPMSK);
-			} else {
-				epctrl |= DXEPCTL_SNAK;
-				mask = dwc2_readl(hsotg, DOEPMSK);
-				mask |= DOEPMSK_OUTTKNEPDISMSK;
-				dwc2_writel(hsotg, mask, DOEPMSK);
-			}
-			break;
 
-		case USB_ENDPOINT_XFER_BULK:
-			epctrl |= DXEPCTL_EPTYPE_BULK;
-			break;
+		epctrl |= DXEPCTL_EPTYPE_INTERRUPT;
+		break;
 
-		case USB_ENDPOINT_XFER_INT:
-			if (dir_in) {
-				hs_ep->periodic = 1;
-			}
-
-			if (hsotg->gadget.speed == USB_SPEED_HIGH) {
-				hs_ep->interval = 1 << (desc->bInterval - 1);
-			}
-
-			epctrl |= DXEPCTL_EPTYPE_INTERRUPT;
-			break;
-
-		case USB_ENDPOINT_XFER_CONTROL:
-			epctrl |= DXEPCTL_EPTYPE_CONTROL;
-			break;
+	case USB_ENDPOINT_XFER_CONTROL:
+		epctrl |= DXEPCTL_EPTYPE_CONTROL;
+		break;
 	}
 
 	/*
@@ -4311,14 +4167,12 @@ static int dwc2_hsotg_ep_enable(struct usb_ep *ep,
 
 		size = hs_ep->ep.maxpacket * hs_ep->mc;
 		for (i = 1; i <= fifo_count; ++i) {
-			if (hsotg->fifo_map & (1 << i)) {
+			if (hsotg->fifo_map & (1 << i))
 				continue;
-			}
 			val = dwc2_readl(hsotg, DPTXFSIZN(i));
 			val = (val >> FIFOSIZE_DEPTH_SHIFT) * 4;
-			if (val < size) {
+			if (val < size)
 				continue;
-			}
 			/* Search for smallest acceptable fifo */
 			if (val < fifo_size) {
 				fifo_size = val;
@@ -4327,7 +4181,7 @@ static int dwc2_hsotg_ep_enable(struct usb_ep *ep,
 		}
 		if (!fifo_index) {
 			dev_err(hsotg->dev,
-			        "%s: No suitable fifo found\n", __func__);
+				"%s: No suitable fifo found\n", __func__);
 			ret = -ENOMEM;
 			goto error1;
 		}
@@ -4339,9 +4193,8 @@ static int dwc2_hsotg_ep_enable(struct usb_ep *ep,
 	}
 
 	/* for non control endpoints, set PID to D0 */
-	if (index && !hs_ep->isochronous) {
+	if (index && !hs_ep->isochronous)
 		epctrl |= DXEPCTL_SETD0PID;
-	}
 
 	/* WA for Full speed ISOC IN in DDMA mode.
 	 * By Clear NAK status of EP, core will send ZLP
@@ -4359,18 +4212,17 @@ static int dwc2_hsotg_ep_enable(struct usb_ep *ep,
 
 		if ((gsnpsid >= DWC2_CORE_REV_2_72a &&
 		     gsnpsid <= DWC2_CORE_REV_4_00a) ||
-		    gsnpsid == DWC2_FS_IOT_REV_1_00a ||
-		    gsnpsid == DWC2_HS_IOT_REV_1_00a) {
+		     gsnpsid == DWC2_FS_IOT_REV_1_00a ||
+		     gsnpsid == DWC2_HS_IOT_REV_1_00a)
 			epctrl |= DXEPCTL_CNAK;
-		}
 	}
 
 	dev_dbg(hsotg->dev, "%s: write DxEPCTL=0x%08x\n",
-	        __func__, epctrl);
+		__func__, epctrl);
 
 	dwc2_writel(hsotg, epctrl, epctrl_reg);
 	dev_dbg(hsotg->dev, "%s: read DxEPCTL=0x%08x\n",
-	        __func__, dwc2_readl(hsotg, epctrl_reg));
+		__func__, dwc2_readl(hsotg, epctrl_reg));
 
 	/* enable the endpoint interrupt */
 	dwc2_hsotg_ctrl_epint(hsotg, index, dir_in, 1);
@@ -4381,8 +4233,8 @@ error1:
 error2:
 	if (ret && using_desc_dma(hsotg) && hs_ep->desc_list) {
 		dmam_free_coherent(hsotg->dev, desc_num *
-		                   sizeof(struct dwc2_dma_desc),
-		                   hs_ep->desc_list, hs_ep->desc_list_dma);
+			sizeof(struct dwc2_dma_desc),
+			hs_ep->desc_list, hs_ep->desc_list_dma);
 		hs_ep->desc_list = NULL;
 	}
 
@@ -4418,9 +4270,8 @@ static int dwc2_hsotg_ep_disable(struct usb_ep *ep)
 
 	ctrl = dwc2_readl(hsotg, epctrl_reg);
 
-	if (ctrl & DXEPCTL_EPENA) {
+	if (ctrl & DXEPCTL_EPENA)
 		dwc2_hsotg_ep_stop_xfr(hsotg, hs_ep);
-	}
 
 	ctrl &= ~DXEPCTL_EPENA;
 	ctrl &= ~DXEPCTL_USBACTEP;
@@ -4465,9 +4316,8 @@ static bool on_list(struct dwc2_hsotg_ep *ep, struct dwc2_hsotg_req *test)
 	struct dwc2_hsotg_req *req, *treq;
 
 	list_for_each_entry_safe(req, treq, &ep->queue, queue) {
-		if (req == test) {
+		if (req == test)
 			return true;
-		}
 	}
 
 	return false;
@@ -4495,9 +4345,8 @@ static int dwc2_hsotg_ep_dequeue(struct usb_ep *ep, struct usb_request *req)
 	}
 
 	/* Dequeue already started request */
-	if (req == &hs_ep->req->req) {
+	if (req == &hs_ep->req->req)
 		dwc2_hsotg_ep_stop_xfr(hs, hs_ep);
-	}
 
 	dwc2_hsotg_complete_request(hs, hs_ep, hs_req, -ECONNRESET);
 	spin_unlock_irqrestore(&hs->lock, flags);
@@ -4515,8 +4364,8 @@ static int dwc2_gadget_ep_set_wedge(struct usb_ep *ep)
 	struct dwc2_hsotg_ep *hs_ep = our_ep(ep);
 	struct dwc2_hsotg *hs = hs_ep->parent;
 
-	unsigned long   flags;
-	int     ret;
+	unsigned long	flags;
+	int		ret;
 
 	spin_lock_irqsave(&hs->lock, flags);
 	hs_ep->wedged = 1;
@@ -4548,11 +4397,11 @@ static int dwc2_hsotg_ep_sethalt(struct usb_ep *ep, int value, bool now)
 	dev_info(hs->dev, "%s(ep %p %s, %d)\n", __func__, ep, ep->name, value);
 
 	if (index == 0) {
-		if (value) {
+		if (value)
 			dwc2_hsotg_stall_ep0(hs);
-		} else
+		else
 			dev_warn(hs->dev,
-			         "%s: can't clear halt on ep0\n", __func__);
+				 "%s: can't clear halt on ep0\n", __func__);
 		return 0;
 	}
 
@@ -4563,7 +4412,7 @@ static int dwc2_hsotg_ep_sethalt(struct usb_ep *ep, int value, bool now)
 
 	if (!now && value && !list_empty(&hs_ep->queue)) {
 		dev_dbg(hs->dev, "%s request is pending, cannot halt\n",
-		        ep->name);
+			ep->name);
 		return -EAGAIN;
 	}
 
@@ -4573,17 +4422,15 @@ static int dwc2_hsotg_ep_sethalt(struct usb_ep *ep, int value, bool now)
 
 		if (value) {
 			epctl |= DXEPCTL_STALL | DXEPCTL_SNAK;
-			if (epctl & DXEPCTL_EPENA) {
+			if (epctl & DXEPCTL_EPENA)
 				epctl |= DXEPCTL_EPDIS;
-			}
 		} else {
 			epctl &= ~DXEPCTL_STALL;
 			hs_ep->wedged = 0;
 			xfertype = epctl & DXEPCTL_EPTYPE_MASK;
 			if (xfertype == DXEPCTL_EPTYPE_BULK ||
-			    xfertype == DXEPCTL_EPTYPE_INTERRUPT) {
+			    xfertype == DXEPCTL_EPTYPE_INTERRUPT)
 				epctl |= DXEPCTL_SETD0PID;
-			}
 		}
 		dwc2_writel(hs, epctl, epreg);
 	} else {
@@ -4594,18 +4441,16 @@ static int dwc2_hsotg_ep_sethalt(struct usb_ep *ep, int value, bool now)
 			/* Unmask GOUTNAKEFF interrupt */
 			dwc2_hsotg_en_gsint(hs, GINTSTS_GOUTNAKEFF);
 
-			if (!(dwc2_readl(hs, GINTSTS) & GINTSTS_GOUTNAKEFF)) {
+			if (!(dwc2_readl(hs, GINTSTS) & GINTSTS_GOUTNAKEFF))
 				dwc2_set_bit(hs, DCTL, DCTL_SGOUTNAK);
-			}
 			// STALL bit will be set in GOUTNAKEFF interrupt handler
 		} else {
 			epctl &= ~DXEPCTL_STALL;
 			hs_ep->wedged = 0;
 			xfertype = epctl & DXEPCTL_EPTYPE_MASK;
 			if (xfertype == DXEPCTL_EPTYPE_BULK ||
-			    xfertype == DXEPCTL_EPTYPE_INTERRUPT) {
+			    xfertype == DXEPCTL_EPTYPE_INTERRUPT)
 				epctl |= DXEPCTL_SETD0PID;
-			}
 			dwc2_writel(hs, epctl, epreg);
 		}
 	}
@@ -4634,14 +4479,14 @@ static int dwc2_hsotg_ep_sethalt_lock(struct usb_ep *ep, int value)
 }
 
 static const struct usb_ep_ops dwc2_hsotg_ep_ops = {
-	.enable     = dwc2_hsotg_ep_enable,
-	.disable    = dwc2_hsotg_ep_disable_lock,
-	.alloc_request  = dwc2_hsotg_ep_alloc_request,
-	.free_request   = dwc2_hsotg_ep_free_request,
-	.queue      = dwc2_hsotg_ep_queue_lock,
-	.dequeue    = dwc2_hsotg_ep_dequeue,
-	.set_halt   = dwc2_hsotg_ep_sethalt_lock,
-	.set_wedge  = dwc2_gadget_ep_set_wedge,
+	.enable		= dwc2_hsotg_ep_enable,
+	.disable	= dwc2_hsotg_ep_disable_lock,
+	.alloc_request	= dwc2_hsotg_ep_alloc_request,
+	.free_request	= dwc2_hsotg_ep_free_request,
+	.queue		= dwc2_hsotg_ep_queue_lock,
+	.dequeue	= dwc2_hsotg_ep_dequeue,
+	.set_halt	= dwc2_hsotg_ep_sethalt_lock,
+	.set_wedge	= dwc2_gadget_ep_set_wedge,
 	/* note, don't believe we have any call for the fifo routines */
 };
 
@@ -4654,12 +4499,12 @@ static void dwc2_hsotg_init(struct dwc2_hsotg *hsotg)
 	/* unmask subset of endpoint interrupts */
 
 	dwc2_writel(hsotg, DIEPMSK_TIMEOUTMSK | DIEPMSK_AHBERRMSK |
-	            DIEPMSK_EPDISBLDMSK | DIEPMSK_XFERCOMPLMSK,
-	            DIEPMSK);
+		    DIEPMSK_EPDISBLDMSK | DIEPMSK_XFERCOMPLMSK,
+		    DIEPMSK);
 
 	dwc2_writel(hsotg, DOEPMSK_SETUPMSK | DOEPMSK_AHBERRMSK |
-	            DOEPMSK_EPDISBLDMSK | DOEPMSK_XFERCOMPLMSK,
-	            DOEPMSK);
+		    DOEPMSK_EPDISBLDMSK | DOEPMSK_XFERCOMPLMSK,
+		    DOEPMSK);
 
 	dwc2_writel(hsotg, 0, DAINTMSK);
 
@@ -4669,14 +4514,13 @@ static void dwc2_hsotg_init(struct dwc2_hsotg *hsotg)
 	/* setup fifos */
 
 	dev_dbg(hsotg->dev, "GRXFSIZ=0x%08x, GNPTXFSIZ=0x%08x\n",
-	        dwc2_readl(hsotg, GRXFSIZ),
-	        dwc2_readl(hsotg, GNPTXFSIZ));
+		dwc2_readl(hsotg, GRXFSIZ),
+		dwc2_readl(hsotg, GNPTXFSIZ));
 
 	dwc2_hsotg_init_fifo(hsotg);
 
-	if (using_dma(hsotg)) {
+	if (using_dma(hsotg))
 		dwc2_set_bit(hsotg, GAHBCFG, GAHBCFG_DMA_EN);
-	}
 }
 
 /**
@@ -4688,7 +4532,7 @@ static void dwc2_hsotg_init(struct dwc2_hsotg *hsotg)
  * to work.
  */
 static int dwc2_hsotg_udc_start(struct usb_gadget *gadget,
-                                struct usb_gadget_driver *driver)
+				struct usb_gadget_driver *driver)
 {
 	struct dwc2_hsotg *hsotg = to_hsotg(gadget);
 	unsigned long flags;
@@ -4704,9 +4548,8 @@ static int dwc2_hsotg_udc_start(struct usb_gadget *gadget,
 		return -EINVAL;
 	}
 
-	if (driver->max_speed < USB_SPEED_FULL) {
+	if (driver->max_speed < USB_SPEED_FULL)
 		dev_err(hsotg->dev, "%s: bad speed\n", __func__);
-	}
 
 	if (!driver->setup) {
 		dev_err(hsotg->dev, "%s: missing entry points\n", __func__);
@@ -4721,14 +4564,12 @@ static int dwc2_hsotg_udc_start(struct usb_gadget *gadget,
 
 	if (hsotg->dr_mode == USB_DR_MODE_PERIPHERAL) {
 		ret = dwc2_lowlevel_hw_enable(hsotg);
-		if (ret) {
+		if (ret)
 			goto err;
-		}
 	}
 
-	if (!IS_ERR_OR_NULL(hsotg->uphy)) {
+	if (!IS_ERR_OR_NULL(hsotg->uphy))
 		otg_set_peripheral(hsotg->uphy->otg, &hsotg->gadget);
-	}
 
 	spin_lock_irqsave(&hsotg->lock, flags);
 	if (dwc2_hw_is_device(hsotg)) {
@@ -4761,35 +4602,39 @@ static int dwc2_hsotg_udc_stop(struct usb_gadget *gadget)
 	unsigned long flags;
 	int ep;
 
-	if (!hsotg) {
+	if (!hsotg)
 		return -ENODEV;
+
+	/* Exit clock gating when driver is stopped. */
+	if (hsotg->params.power_down == DWC2_POWER_DOWN_PARAM_NONE &&
+	    hsotg->bus_suspended && !hsotg->params.no_clock_gating) {
+		spin_lock_irqsave(&hsotg->lock, flags);
+		dwc2_gadget_exit_clock_gating(hsotg, 0);
+		spin_unlock_irqrestore(&hsotg->lock, flags);
 	}
 
 	/* all endpoints should be shutdown */
 	for (ep = 1; ep < hsotg->num_of_eps; ep++) {
-		if (hsotg->eps_in[ep]) {
+		if (hsotg->eps_in[ep])
 			dwc2_hsotg_ep_disable_lock(&hsotg->eps_in[ep]->ep);
-		}
-		if (hsotg->eps_out[ep]) {
+		if (hsotg->eps_out[ep])
 			dwc2_hsotg_ep_disable_lock(&hsotg->eps_out[ep]->ep);
-		}
 	}
 
 	spin_lock_irqsave(&hsotg->lock, flags);
 
 	hsotg->driver = NULL;
+	hsotg->gadget.dev.of_node = NULL;
 	hsotg->gadget.speed = USB_SPEED_UNKNOWN;
 	hsotg->enabled = 0;
 
 	spin_unlock_irqrestore(&hsotg->lock, flags);
 
-	if (!IS_ERR_OR_NULL(hsotg->uphy)) {
+	if (!IS_ERR_OR_NULL(hsotg->uphy))
 		otg_set_peripheral(hsotg->uphy->otg, NULL);
-	}
 
-	if (hsotg->dr_mode == USB_DR_MODE_PERIPHERAL) {
+	if (hsotg->dr_mode == USB_DR_MODE_PERIPHERAL)
 		dwc2_lowlevel_hw_disable(hsotg);
-	}
 
 	return 0;
 }
@@ -4813,7 +4658,7 @@ static int dwc2_hsotg_gadget_getframe(struct usb_gadget *gadget)
  * Set if the device is self or bus powered.
  */
 static int dwc2_hsotg_set_selfpowered(struct usb_gadget *gadget,
-                                      int is_selfpowered)
+				      int is_selfpowered)
 {
 	struct dwc2_hsotg *hsotg = to_hsotg(gadget);
 	unsigned long flags;
@@ -4836,9 +4681,10 @@ static int dwc2_hsotg_pullup(struct usb_gadget *gadget, int is_on)
 {
 	struct dwc2_hsotg *hsotg = to_hsotg(gadget);
 	unsigned long flags;
+	int ret = 0;
 
 	dev_dbg(hsotg->dev, "%s: is_on: %d op_state: %d\n", __func__, is_on,
-	        hsotg->op_state);
+		hsotg->op_state);
 
 	/* Don't modify pullup state while in host mode */
 	if (hsotg->op_state != OTG_STATE_B_PERIPHERAL) {
@@ -4847,6 +4693,13 @@ static int dwc2_hsotg_pullup(struct usb_gadget *gadget, int is_on)
 	}
 
 	spin_lock_irqsave(&hsotg->lock, flags);
+	if (hsotg->in_ppd) {
+		ret = dwc2_exit_partial_power_down(hsotg, 0, true);
+		if (ret) {
+			dev_err(hsotg->dev, "exit partial_power_down failed\n");
+			goto exit;
+		}
+	}
 	if (is_on) {
 		hsotg->enabled = 1;
 		dwc2_hsotg_core_init_disconnected(hsotg, false);
@@ -4866,9 +4719,10 @@ static int dwc2_hsotg_pullup(struct usb_gadget *gadget, int is_on)
 	}
 
 	hsotg->gadget.speed = USB_SPEED_UNKNOWN;
+exit:
 	spin_unlock_irqrestore(&hsotg->lock, flags);
 
-	return 0;
+	return ret;
 }
 
 static int dwc2_hsotg_vbus_session(struct usb_gadget *gadget, int is_active)
@@ -4894,9 +4748,7 @@ static int dwc2_hsotg_vbus_session(struct usb_gadget *gadget, int is_active)
 		 * No need to check the return value as
 		 * registers are not being restored.
 		 */
-	{
 		dwc2_exit_partial_power_down(hsotg, 0, false);
-	}
 
 	if (is_active) {
 		hsotg->op_state = OTG_STATE_B_PERIPHERAL;
@@ -4932,43 +4784,42 @@ static int dwc2_hsotg_vbus_draw(struct usb_gadget *gadget, unsigned int mA)
 {
 	struct dwc2_hsotg *hsotg = to_hsotg(gadget);
 
-	if (IS_ERR_OR_NULL(hsotg->uphy)) {
+	if (IS_ERR_OR_NULL(hsotg->uphy))
 		return -ENOTSUPP;
-	}
 	return usb_phy_set_power(hsotg->uphy, mA);
 }
 
 static void dwc2_gadget_set_speed(struct usb_gadget *g, enum usb_device_speed speed)
 {
 	struct dwc2_hsotg *hsotg = to_hsotg(g);
-	unsigned long       flags;
+	unsigned long		flags;
 
 	spin_lock_irqsave(&hsotg->lock, flags);
 	switch (speed) {
-		case USB_SPEED_HIGH:
-			hsotg->params.speed = DWC2_SPEED_PARAM_HIGH;
-			break;
-		case USB_SPEED_FULL:
-			hsotg->params.speed = DWC2_SPEED_PARAM_FULL;
-			break;
-		case USB_SPEED_LOW:
-			hsotg->params.speed = DWC2_SPEED_PARAM_LOW;
-			break;
-		default:
-			dev_err(hsotg->dev, "invalid speed (%d)\n", speed);
+	case USB_SPEED_HIGH:
+		hsotg->params.speed = DWC2_SPEED_PARAM_HIGH;
+		break;
+	case USB_SPEED_FULL:
+		hsotg->params.speed = DWC2_SPEED_PARAM_FULL;
+		break;
+	case USB_SPEED_LOW:
+		hsotg->params.speed = DWC2_SPEED_PARAM_LOW;
+		break;
+	default:
+		dev_err(hsotg->dev, "invalid speed (%d)\n", speed);
 	}
 	spin_unlock_irqrestore(&hsotg->lock, flags);
 }
 
 static const struct usb_gadget_ops dwc2_hsotg_gadget_ops = {
-	.get_frame  = dwc2_hsotg_gadget_getframe,
-	.set_selfpowered    = dwc2_hsotg_set_selfpowered,
-	.udc_start      = dwc2_hsotg_udc_start,
-	.udc_stop       = dwc2_hsotg_udc_stop,
+	.get_frame	= dwc2_hsotg_gadget_getframe,
+	.set_selfpowered	= dwc2_hsotg_set_selfpowered,
+	.udc_start		= dwc2_hsotg_udc_start,
+	.udc_stop		= dwc2_hsotg_udc_stop,
 	.pullup                 = dwc2_hsotg_pullup,
-	.udc_set_speed      = dwc2_gadget_set_speed,
-	.vbus_session       = dwc2_hsotg_vbus_session,
-	.vbus_draw      = dwc2_hsotg_vbus_draw,
+	.udc_set_speed		= dwc2_gadget_set_speed,
+	.vbus_session		= dwc2_hsotg_vbus_session,
+	.vbus_draw		= dwc2_hsotg_vbus_draw,
 };
 
 /**
@@ -4983,19 +4834,18 @@ static const struct usb_gadget_ops dwc2_hsotg_gadget_ops = {
  * direction information and other state that may be required.
  */
 static void dwc2_hsotg_initep(struct dwc2_hsotg *hsotg,
-                              struct dwc2_hsotg_ep *hs_ep,
-                              int epnum,
-                              bool dir_in)
+			      struct dwc2_hsotg_ep *hs_ep,
+				       int epnum,
+				       bool dir_in)
 {
 	char *dir;
 
-	if (epnum == 0) {
+	if (epnum == 0)
 		dir = "";
-	} else if (dir_in) {
+	else if (dir_in)
 		dir = "in";
-	} else {
+	else
 		dir = "out";
-	}
 
 	hs_ep->dir_in = dir_in;
 	hs_ep->index = epnum;
@@ -5006,18 +4856,17 @@ static void dwc2_hsotg_initep(struct dwc2_hsotg *hsotg,
 	INIT_LIST_HEAD(&hs_ep->ep.ep_list);
 
 	/* add to the list of endpoints known by the gadget driver */
-	if (epnum) {
+	if (epnum)
 		list_add_tail(&hs_ep->ep.ep_list, &hsotg->gadget.ep_list);
-	}
 
 	hs_ep->parent = hsotg;
 	hs_ep->ep.name = hs_ep->name;
 
-	if (hsotg->params.speed == DWC2_SPEED_PARAM_LOW) {
+	if (hsotg->params.speed == DWC2_SPEED_PARAM_LOW)
 		usb_ep_set_maxpacket_limit(&hs_ep->ep, 8);
-	} else
+	else
 		usb_ep_set_maxpacket_limit(&hs_ep->ep,
-		                           epnum ? 1024 : EP0_MPS_LIMIT);
+					   epnum ? 1024 : EP0_MPS_LIMIT);
 	hs_ep->ep.ops = &dwc2_hsotg_ep_ops;
 
 	if (epnum == 0) {
@@ -5030,11 +4879,10 @@ static void dwc2_hsotg_initep(struct dwc2_hsotg *hsotg,
 		hs_ep->ep.caps.type_int = true;
 	}
 
-	if (dir_in) {
+	if (dir_in)
 		hs_ep->ep.caps.dir_in = true;
-	} else {
+	else
 		hs_ep->ep.caps.dir_out = true;
-	}
 
 	/*
 	 * if we're using dma, we need to set the next-endpoint pointer
@@ -5044,11 +4892,10 @@ static void dwc2_hsotg_initep(struct dwc2_hsotg *hsotg,
 	if (using_dma(hsotg)) {
 		u32 next = DXEPCTL_NEXTEP((epnum + 1) % 15);
 
-		if (dir_in) {
+		if (dir_in)
 			dwc2_writel(hsotg, next, DIEPCTL(epnum));
-		} else {
+		else
 			dwc2_writel(hsotg, next, DOEPCTL(epnum));
-		}
 	}
 }
 
@@ -5072,11 +4919,10 @@ static int dwc2_hsotg_hw_cfg(struct dwc2_hsotg *hsotg)
 	hsotg->num_of_eps++;
 
 	hsotg->eps_in[0] = devm_kzalloc(hsotg->dev,
-	                                sizeof(struct dwc2_hsotg_ep),
-	                                GFP_KERNEL);
-	if (!hsotg->eps_in[0]) {
+					sizeof(struct dwc2_hsotg_ep),
+					GFP_KERNEL);
+	if (!hsotg->eps_in[0])
 		return -ENOMEM;
-	}
 	/* Same dwc2_hsotg_ep is used in both directions for ep0 */
 	hsotg->eps_out[0] = hsotg->eps_in[0];
 
@@ -5086,18 +4932,16 @@ static int dwc2_hsotg_hw_cfg(struct dwc2_hsotg *hsotg)
 		/* Direction in or both */
 		if (!(ep_type & 2)) {
 			hsotg->eps_in[i] = devm_kzalloc(hsotg->dev,
-			                                sizeof(struct dwc2_hsotg_ep), GFP_KERNEL);
-			if (!hsotg->eps_in[i]) {
+				sizeof(struct dwc2_hsotg_ep), GFP_KERNEL);
+			if (!hsotg->eps_in[i])
 				return -ENOMEM;
-			}
 		}
 		/* Direction out or both */
 		if (!(ep_type & 1)) {
 			hsotg->eps_out[i] = devm_kzalloc(hsotg->dev,
-			                                 sizeof(struct dwc2_hsotg_ep), GFP_KERNEL);
-			if (!hsotg->eps_out[i]) {
+				sizeof(struct dwc2_hsotg_ep), GFP_KERNEL);
+			if (!hsotg->eps_out[i])
 				return -ENOMEM;
-			}
 		}
 	}
 
@@ -5105,9 +4949,9 @@ static int dwc2_hsotg_hw_cfg(struct dwc2_hsotg *hsotg)
 	hsotg->dedicated_fifos = hsotg->hw_params.en_multiple_tx_fifo;
 
 	dev_info(hsotg->dev, "EPs: %d, %s fifos, %d entries in SPRAM\n",
-	         hsotg->num_of_eps,
-	         hsotg->dedicated_fifos ? "dedicated" : "shared",
-	         hsotg->fifo_mem);
+		 hsotg->num_of_eps,
+		 hsotg->dedicated_fifos ? "dedicated" : "shared",
+		 hsotg->fifo_mem);
 	return 0;
 }
 
@@ -5124,41 +4968,41 @@ static void dwc2_hsotg_dump(struct dwc2_hsotg *hsotg)
 	int idx;
 
 	dev_info(dev, "DCFG=0x%08x, DCTL=0x%08x, DIEPMSK=%08x\n",
-	         dwc2_readl(hsotg, DCFG), dwc2_readl(hsotg, DCTL),
-	         dwc2_readl(hsotg, DIEPMSK));
+		 dwc2_readl(hsotg, DCFG), dwc2_readl(hsotg, DCTL),
+		 dwc2_readl(hsotg, DIEPMSK));
 
 	dev_info(dev, "GAHBCFG=0x%08x, GHWCFG1=0x%08x\n",
-	         dwc2_readl(hsotg, GAHBCFG), dwc2_readl(hsotg, GHWCFG1));
+		 dwc2_readl(hsotg, GAHBCFG), dwc2_readl(hsotg, GHWCFG1));
 
 	dev_info(dev, "GRXFSIZ=0x%08x, GNPTXFSIZ=0x%08x\n",
-	         dwc2_readl(hsotg, GRXFSIZ), dwc2_readl(hsotg, GNPTXFSIZ));
+		 dwc2_readl(hsotg, GRXFSIZ), dwc2_readl(hsotg, GNPTXFSIZ));
 
 	/* show periodic fifo settings */
 
 	for (idx = 1; idx < hsotg->num_of_eps; idx++) {
 		val = dwc2_readl(hsotg, DPTXFSIZN(idx));
 		dev_info(dev, "DPTx[%d] FSize=%d, StAddr=0x%08x\n", idx,
-		         val >> FIFOSIZE_DEPTH_SHIFT,
-		         val & FIFOSIZE_STARTADDR_MASK);
+			 val >> FIFOSIZE_DEPTH_SHIFT,
+			 val & FIFOSIZE_STARTADDR_MASK);
 	}
 
 	for (idx = 0; idx < hsotg->num_of_eps; idx++) {
 		dev_info(dev,
-		         "ep%d-in: EPCTL=0x%08x, SIZ=0x%08x, DMA=0x%08x\n", idx,
-		         dwc2_readl(hsotg, DIEPCTL(idx)),
-		         dwc2_readl(hsotg, DIEPTSIZ(idx)),
-		         dwc2_readl(hsotg, DIEPDMA(idx)));
+			 "ep%d-in: EPCTL=0x%08x, SIZ=0x%08x, DMA=0x%08x\n", idx,
+			 dwc2_readl(hsotg, DIEPCTL(idx)),
+			 dwc2_readl(hsotg, DIEPTSIZ(idx)),
+			 dwc2_readl(hsotg, DIEPDMA(idx)));
 
 		val = dwc2_readl(hsotg, DOEPCTL(idx));
 		dev_info(dev,
-		         "ep%d-out: EPCTL=0x%08x, SIZ=0x%08x, DMA=0x%08x\n",
-		         idx, dwc2_readl(hsotg, DOEPCTL(idx)),
-		         dwc2_readl(hsotg, DOEPTSIZ(idx)),
-		         dwc2_readl(hsotg, DOEPDMA(idx)));
+			 "ep%d-out: EPCTL=0x%08x, SIZ=0x%08x, DMA=0x%08x\n",
+			 idx, dwc2_readl(hsotg, DOEPCTL(idx)),
+			 dwc2_readl(hsotg, DOEPTSIZ(idx)),
+			 dwc2_readl(hsotg, DOEPDMA(idx)));
 	}
 
 	dev_info(dev, "DVBUSDIS=0x%08x, DVBUSPULSE=%08x\n",
-	         dwc2_readl(hsotg, DVBUSDIS), dwc2_readl(hsotg, DVBUSPULSE));
+		 dwc2_readl(hsotg, DVBUSDIS), dwc2_readl(hsotg, DVBUSPULSE));
 #endif
 }
 
@@ -5175,19 +5019,19 @@ int dwc2_gadget_init(struct dwc2_hsotg *hsotg)
 
 	/* Dump fifo information */
 	dev_dbg(dev, "NonPeriodic TXFIFO size: %d\n",
-	        hsotg->params.g_np_tx_fifo_size);
+		hsotg->params.g_np_tx_fifo_size);
 	dev_dbg(dev, "RXFIFO size: %d\n", hsotg->params.g_rx_fifo_size);
 
 	switch (hsotg->params.speed) {
-		case DWC2_SPEED_PARAM_LOW:
-			hsotg->gadget.max_speed = USB_SPEED_LOW;
-			break;
-		case DWC2_SPEED_PARAM_FULL:
-			hsotg->gadget.max_speed = USB_SPEED_FULL;
-			break;
-		default:
-			hsotg->gadget.max_speed = USB_SPEED_HIGH;
-			break;
+	case DWC2_SPEED_PARAM_LOW:
+		hsotg->gadget.max_speed = USB_SPEED_LOW;
+		break;
+	case DWC2_SPEED_PARAM_FULL:
+		hsotg->gadget.max_speed = USB_SPEED_FULL;
+		break;
+	default:
+		hsotg->gadget.max_speed = USB_SPEED_HIGH;
+		break;
 	}
 
 	hsotg->gadget.ops = &dwc2_hsotg_gadget_ops;
@@ -5195,15 +5039,13 @@ int dwc2_gadget_init(struct dwc2_hsotg *hsotg)
 	hsotg->gadget.otg_caps = &hsotg->params.otg_caps;
 	hsotg->remote_wakeup_allowed = 0;
 
-	if (hsotg->params.lpm) {
+	if (hsotg->params.lpm)
 		hsotg->gadget.lpm_capable = true;
-	}
 
-	if (hsotg->dr_mode == USB_DR_MODE_OTG) {
+	if (hsotg->dr_mode == USB_DR_MODE_OTG)
 		hsotg->gadget.is_otg = 1;
-	} else if (hsotg->dr_mode == USB_DR_MODE_PERIPHERAL) {
+	else if (hsotg->dr_mode == USB_DR_MODE_PERIPHERAL)
 		hsotg->op_state = OTG_STATE_B_PERIPHERAL;
-	}
 
 	ret = dwc2_hsotg_hw_cfg(hsotg);
 	if (ret) {
@@ -5212,26 +5054,23 @@ int dwc2_gadget_init(struct dwc2_hsotg *hsotg)
 	}
 
 	hsotg->ctrl_buff = devm_kzalloc(hsotg->dev,
-	                                DWC2_CTRL_BUFF_SIZE, GFP_KERNEL);
-	if (!hsotg->ctrl_buff) {
+			DWC2_CTRL_BUFF_SIZE, GFP_KERNEL);
+	if (!hsotg->ctrl_buff)
 		return -ENOMEM;
-	}
 
 	hsotg->ep0_buff = devm_kzalloc(hsotg->dev,
-	                               DWC2_CTRL_BUFF_SIZE, GFP_KERNEL);
-	if (!hsotg->ep0_buff) {
+			DWC2_CTRL_BUFF_SIZE, GFP_KERNEL);
+	if (!hsotg->ep0_buff)
 		return -ENOMEM;
-	}
 
 	if (using_desc_dma(hsotg)) {
 		ret = dwc2_gadget_alloc_ctrl_desc_chains(hsotg);
-		if (ret < 0) {
+		if (ret < 0)
 			return ret;
-		}
 	}
 
 	ret = devm_request_irq(hsotg->dev, hsotg->irq, dwc2_hsotg_irq,
-	                       IRQF_SHARED, dev_name(hsotg->dev), hsotg);
+			       IRQF_SHARED, dev_name(hsotg->dev), hsotg);
 	if (ret < 0) {
 		dev_err(dev, "cannot claim IRQ for gadget\n");
 		return ret;
@@ -5252,7 +5091,7 @@ int dwc2_gadget_init(struct dwc2_hsotg *hsotg)
 	/* allocate EP0 request */
 
 	hsotg->ctrl_req = dwc2_hsotg_ep_alloc_request(&hsotg->eps_out[0]->ep,
-	                  GFP_KERNEL);
+						     GFP_KERNEL);
 	if (!hsotg->ctrl_req) {
 		dev_err(dev, "failed to allocate ctrl req\n");
 		return -ENOMEM;
@@ -5262,10 +5101,10 @@ int dwc2_gadget_init(struct dwc2_hsotg *hsotg)
 	for (epnum = 0; epnum < hsotg->num_of_eps; epnum++) {
 		if (hsotg->eps_in[epnum])
 			dwc2_hsotg_initep(hsotg, hsotg->eps_in[epnum],
-			                  epnum, 1);
+					  epnum, 1);
 		if (hsotg->eps_out[epnum])
 			dwc2_hsotg_initep(hsotg, hsotg->eps_out[epnum],
-			                  epnum, 0);
+					  epnum, 0);
 	}
 
 	dwc2_hsotg_dump(hsotg);
@@ -5290,31 +5129,27 @@ int dwc2_hsotg_suspend(struct dwc2_hsotg *hsotg)
 {
 	unsigned long flags;
 
-	if (hsotg->lx_state != DWC2_L0) {
+	if (hsotg->lx_state != DWC2_L0)
 		return 0;
-	}
 
 	if (hsotg->driver) {
 		int ep;
 
 		dev_info(hsotg->dev, "suspending usb gadget %s\n",
-		         hsotg->driver->driver.name);
+			 hsotg->driver->driver.name);
 
 		spin_lock_irqsave(&hsotg->lock, flags);
-		if (hsotg->enabled) {
+		if (hsotg->enabled)
 			dwc2_hsotg_core_disconnect(hsotg);
-		}
 		dwc2_hsotg_disconnect(hsotg);
 		hsotg->gadget.speed = USB_SPEED_UNKNOWN;
 		spin_unlock_irqrestore(&hsotg->lock, flags);
 
 		for (ep = 1; ep < hsotg->num_of_eps; ep++) {
-			if (hsotg->eps_in[ep]) {
+			if (hsotg->eps_in[ep])
 				dwc2_hsotg_ep_disable_lock(&hsotg->eps_in[ep]->ep);
-			}
-			if (hsotg->eps_out[ep]) {
+			if (hsotg->eps_out[ep])
 				dwc2_hsotg_ep_disable_lock(&hsotg->eps_out[ep]->ep);
-			}
 		}
 	}
 
@@ -5325,13 +5160,12 @@ int dwc2_hsotg_resume(struct dwc2_hsotg *hsotg)
 {
 	unsigned long flags;
 
-	if (hsotg->lx_state == DWC2_L2) {
+	if (hsotg->lx_state == DWC2_L2)
 		return 0;
-	}
 
 	if (hsotg->driver) {
 		dev_info(hsotg->dev, "resuming usb gadget %s\n",
-		         hsotg->driver->driver.name);
+			 hsotg->driver->driver.name);
 
 		spin_lock_irqsave(&hsotg->lock, flags);
 		dwc2_hsotg_core_init_disconnected(hsotg, false);
@@ -5374,11 +5208,10 @@ int dwc2_backup_device_registers(struct dwc2_hsotg *hsotg)
 		dr->diepctl[i] = dwc2_readl(hsotg, DIEPCTL(i));
 
 		/* Ensure DATA PID is correctly configured */
-		if (dr->diepctl[i] & DXEPCTL_DPID) {
+		if (dr->diepctl[i] & DXEPCTL_DPID)
 			dr->diepctl[i] |= DXEPCTL_SETD1PID;
-		} else {
+		else
 			dr->diepctl[i] |= DXEPCTL_SETD0PID;
-		}
 
 		dr->dieptsiz[i] = dwc2_readl(hsotg, DIEPTSIZ(i));
 		dr->diepdma[i] = dwc2_readl(hsotg, DIEPDMA(i));
@@ -5387,11 +5220,10 @@ int dwc2_backup_device_registers(struct dwc2_hsotg *hsotg)
 		dr->doepctl[i] = dwc2_readl(hsotg, DOEPCTL(i));
 
 		/* Ensure DATA PID is correctly configured */
-		if (dr->doepctl[i] & DXEPCTL_DPID) {
+		if (dr->doepctl[i] & DXEPCTL_DPID)
 			dr->doepctl[i] |= DXEPCTL_SETD1PID;
-		} else {
+		else
 			dr->doepctl[i] |= DXEPCTL_SETD0PID;
-		}
 
 		dr->doeptsiz[i] = dwc2_readl(hsotg, DOEPTSIZ(i));
 		dr->doepdma[i] = dwc2_readl(hsotg, DOEPDMA(i));
@@ -5422,14 +5254,13 @@ int dwc2_restore_device_registers(struct dwc2_hsotg *hsotg, int remote_wakeup)
 	dr = &hsotg->dr_backup;
 	if (!dr->valid) {
 		dev_err(hsotg->dev, "%s: no device registers to restore\n",
-		        __func__);
+			__func__);
 		return -EINVAL;
 	}
 	dr->valid = false;
 
-	if (!remote_wakeup) {
+	if (!remote_wakeup)
 		dwc2_writel(hsotg, dr->dctl, DCTL);
-	}
 
 	dwc2_writel(hsotg, dr->daintmsk, DAINTMSK);
 	dwc2_writel(hsotg, dr->diepmsk, DIEPMSK);
@@ -5446,9 +5277,8 @@ int dwc2_restore_device_registers(struct dwc2_hsotg *hsotg, int remote_wakeup)
 		 * by restoring from saved area.
 		 */
 		if (using_desc_dma(hsotg) &&
-		    (dr->diepctl[i] & DXEPCTL_EPENA)) {
+		    (dr->diepctl[i] & DXEPCTL_EPENA))
 			dr->diepdma[i] = hsotg->eps_in[i]->desc_list_dma;
-		}
 		dwc2_writel(hsotg, dr->dtxfsiz[i], DPTXFSIZN(i));
 		dwc2_writel(hsotg, dr->diepctl[i], DIEPCTL(i));
 		/* Restore OUT EPs */
@@ -5459,9 +5289,8 @@ int dwc2_restore_device_registers(struct dwc2_hsotg *hsotg, int remote_wakeup)
 		 * by restoring from saved area.
 		 */
 		if (using_desc_dma(hsotg) &&
-		    (dr->doepctl[i] & DXEPCTL_EPENA)) {
+		    (dr->doepctl[i] & DXEPCTL_EPENA))
 			dr->doepdma[i] = hsotg->eps_out[i]->desc_list_dma;
-		}
 		dwc2_writel(hsotg, dr->doepdma[i], DOEPDMA(i));
 		dwc2_writel(hsotg, dr->doepctl[i], DOEPCTL(i));
 	}
@@ -5479,9 +5308,8 @@ void dwc2_gadget_init_lpm(struct dwc2_hsotg *hsotg)
 {
 	u32 val;
 
-	if (!hsotg->params.lpm) {
+	if (!hsotg->params.lpm)
 		return;
-	}
 
 	val = GLPMCFG_LPMCAP | GLPMCFG_APPL1RES;
 	val |= hsotg->params.hird_threshold_en ? GLPMCFG_HIRD_THRES_EN : 0;
@@ -5494,9 +5322,8 @@ void dwc2_gadget_init_lpm(struct dwc2_hsotg *hsotg)
 	dev_dbg(hsotg->dev, "GLPMCFG=0x%08x\n", dwc2_readl(hsotg, GLPMCFG));
 
 	/* Unmask WKUP_ALERT Interrupt */
-	if (hsotg->params.service_interval) {
+	if (hsotg->params.service_interval)
 		dwc2_set_bit(hsotg, GINTMSK2, GINTMSK2_WKUP_ALERT_INT_MSK);
-	}
 }
 
 /**
@@ -5536,13 +5363,13 @@ int dwc2_gadget_enter_hibernation(struct dwc2_hsotg *hsotg)
 	ret = dwc2_backup_global_registers(hsotg);
 	if (ret) {
 		dev_err(hsotg->dev, "%s: failed to backup global registers\n",
-		        __func__);
+			__func__);
 		return ret;
 	}
 	ret = dwc2_backup_device_registers(hsotg);
 	if (ret) {
 		dev_err(hsotg->dev, "%s: failed to backup device registers\n",
-		        __func__);
+			__func__);
 		return ret;
 	}
 
@@ -5599,7 +5426,7 @@ int dwc2_gadget_enter_hibernation(struct dwc2_hsotg *hsotg)
  * Return non-zero if failed to exit from hibernation.
  */
 int dwc2_gadget_exit_hibernation(struct dwc2_hsotg *hsotg,
-                                 int rem_wakeup, int reset)
+				 int rem_wakeup, int reset)
 {
 	u32 gpwrdn;
 	u32 dctl;
@@ -5615,8 +5442,8 @@ int dwc2_gadget_exit_hibernation(struct dwc2_hsotg *hsotg,
 		return 1;
 	}
 	dev_dbg(hsotg->dev,
-	        "%s: called with rem_wakeup = %d reset = %d\n",
-	        __func__, rem_wakeup, reset);
+		"%s: called with rem_wakeup = %d reset = %d\n",
+		__func__, rem_wakeup, reset);
 
 	dwc2_hib_restore_common(hsotg, rem_wakeup, 0);
 
@@ -5637,9 +5464,8 @@ int dwc2_gadget_exit_hibernation(struct dwc2_hsotg *hsotg,
 	dwc2_writel(hsotg, dr->dctl, DCTL);
 
 	/* On USB Reset, reset device address to zero */
-	if (reset) {
+	if (reset)
 		dwc2_clear_bit(hsotg, DCFG, DCFG_DEVADDR_MASK);
-	}
 
 	/* De-assert Wakeup Logic */
 	gpwrdn = dwc2_readl(hsotg, GPWRDN);
@@ -5666,7 +5492,7 @@ int dwc2_gadget_exit_hibernation(struct dwc2_hsotg *hsotg,
 	ret = dwc2_restore_global_registers(hsotg);
 	if (ret) {
 		dev_err(hsotg->dev, "%s: failed to restore registers\n",
-		        __func__);
+			__func__);
 		return ret;
 	}
 
@@ -5674,7 +5500,7 @@ int dwc2_gadget_exit_hibernation(struct dwc2_hsotg *hsotg,
 	ret = dwc2_restore_device_registers(hsotg, rem_wakeup);
 	if (ret) {
 		dev_err(hsotg->dev, "%s: failed to restore device registers\n",
-		        __func__);
+			__func__);
 		return ret;
 	}
 
@@ -5712,14 +5538,14 @@ int dwc2_gadget_enter_partial_power_down(struct dwc2_hsotg *hsotg)
 	ret = dwc2_backup_global_registers(hsotg);
 	if (ret) {
 		dev_err(hsotg->dev, "%s: failed to backup global registers\n",
-		        __func__);
+			__func__);
 		return ret;
 	}
 
 	ret = dwc2_backup_device_registers(hsotg);
 	if (ret) {
 		dev_err(hsotg->dev, "%s: failed to backup device registers\n",
-		        __func__);
+			__func__);
 		return ret;
 	}
 
@@ -5750,7 +5576,7 @@ int dwc2_gadget_enter_partial_power_down(struct dwc2_hsotg *hsotg)
  * This function is for exiting from device mode partial power down.
  */
 int dwc2_gadget_exit_partial_power_down(struct dwc2_hsotg *hsotg,
-                                        bool restore)
+					bool restore)
 {
 	u32 dctl;
 	struct dwc2_dregs_backup *dr;
@@ -5765,7 +5591,7 @@ int dwc2_gadget_exit_partial_power_down(struct dwc2_hsotg *hsotg,
 		ret = dwc2_restore_global_registers(hsotg);
 		if (ret) {
 			dev_err(hsotg->dev, "%s: failed to restore registers\n",
-			        __func__);
+				__func__);
 			return ret;
 		}
 		/* Restore DCFG */
@@ -5774,7 +5600,7 @@ int dwc2_gadget_exit_partial_power_down(struct dwc2_hsotg *hsotg,
 		ret = dwc2_restore_device_registers(hsotg, 0);
 		if (ret) {
 			dev_err(hsotg->dev, "%s: failed to restore device registers\n",
-			        __func__);
+				__func__);
 			return ret;
 		}
 	}

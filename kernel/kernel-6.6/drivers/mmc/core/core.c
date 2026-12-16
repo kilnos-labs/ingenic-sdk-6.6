@@ -48,8 +48,8 @@
 #include "sdio_ops.h"
 
 /* The max erase timeout, used when host->max_busy_timeout isn't specified */
-#define MMC_ERASE_TIMEOUT_MS    (60 * 1000) /* 60 s */
-#define SD_DISCARD_TIMEOUT_MS   (250)
+#define MMC_ERASE_TIMEOUT_MS	(60 * 1000) /* 60 s */
+#define SD_DISCARD_TIMEOUT_MS	(250)
 
 static const unsigned freqs[] = { 400000, 300000, 200000, 100000 };
 
@@ -62,7 +62,7 @@ bool use_spi_crc = 1;
 module_param(use_spi_crc, bool, 0);
 
 static int mmc_schedule_delayed_work(struct delayed_work *work,
-                                     unsigned long delay)
+				     unsigned long delay)
 {
 	/*
 	 * We use the system_freezable_wq, because of two reasons.
@@ -80,24 +80,22 @@ static int mmc_schedule_delayed_work(struct delayed_work *work,
  * If mmc_data is NULL no errors are injected.
  */
 static void mmc_should_fail_request(struct mmc_host *host,
-                                    struct mmc_request *mrq)
+				    struct mmc_request *mrq)
 {
 	struct mmc_command *cmd = mrq->cmd;
 	struct mmc_data *data = mrq->data;
 	static const int data_errors[] = {
 		-ETIMEDOUT,
-		    -EILSEQ,
-		    -EIO,
-	    };
+		-EILSEQ,
+		-EIO,
+	};
 
-	if (!data) {
+	if (!data)
 		return;
-	}
 
 	if ((cmd && cmd->error) || data->error ||
-	    !should_fail(&host->fail_mmc_request, data->blksz * data->blocks)) {
+	    !should_fail(&host->fail_mmc_request, data->blksz * data->blocks))
 		return;
-	}
 
 	data->error = data_errors[get_random_u32_below(ARRAY_SIZE(data_errors))];
 	data->bytes_xfered = get_random_u32_below(data->bytes_xfered >> 9) << 9;
@@ -106,7 +104,7 @@ static void mmc_should_fail_request(struct mmc_host *host,
 #else /* CONFIG_FAIL_MMC_REQUEST */
 
 static inline void mmc_should_fail_request(struct mmc_host *host,
-        struct mmc_request *mrq)
+					   struct mmc_request *mrq)
 {
 }
 
@@ -114,31 +112,29 @@ static inline void mmc_should_fail_request(struct mmc_host *host,
 
 static inline void mmc_complete_cmd(struct mmc_request *mrq)
 {
-	if (mrq->cap_cmd_during_tfr && !completion_done(&mrq->cmd_completion)) {
+	if (mrq->cap_cmd_during_tfr && !completion_done(&mrq->cmd_completion))
 		complete_all(&mrq->cmd_completion);
-	}
 }
 
 void mmc_command_done(struct mmc_host *host, struct mmc_request *mrq)
 {
-	if (!mrq->cap_cmd_during_tfr) {
+	if (!mrq->cap_cmd_during_tfr)
 		return;
-	}
 
 	mmc_complete_cmd(mrq);
 
 	pr_debug("%s: cmd done, tfr ongoing (CMD%u)\n",
-	         mmc_hostname(host), mrq->cmd->opcode);
+		 mmc_hostname(host), mrq->cmd->opcode);
 }
 EXPORT_SYMBOL(mmc_command_done);
 
 /**
- *  mmc_request_done - finish processing an MMC request
- *  @host: MMC host which completed request
- *  @mrq: MMC request which request
+ *	mmc_request_done - finish processing an MMC request
+ *	@host: MMC host which completed request
+ *	@mrq: MMC request which request
  *
- *  MMC drivers should call this function when they have completed
- *  their processing of a request.
+ *	MMC drivers should call this function when they have completed
+ *	their processing of a request.
  */
 void mmc_request_done(struct mmc_host *host, struct mmc_request *mrq)
 {
@@ -149,20 +145,17 @@ void mmc_request_done(struct mmc_host *host, struct mmc_request *mrq)
 	if (!mmc_op_tuning(cmd->opcode) &&
 	    !host->retune_crc_disable &&
 	    (err == -EILSEQ || (mrq->sbc && mrq->sbc->error == -EILSEQ) ||
-	     (mrq->data && mrq->data->error == -EILSEQ) ||
-	     (mrq->stop && mrq->stop->error == -EILSEQ))) {
+	    (mrq->data && mrq->data->error == -EILSEQ) ||
+	    (mrq->stop && mrq->stop->error == -EILSEQ)))
 		mmc_retune_needed(host);
-	}
 
 	if (err && cmd->retries && mmc_host_is_spi(host)) {
-		if (cmd->resp[0] & R1_SPI_ILLEGAL_COMMAND) {
+		if (cmd->resp[0] & R1_SPI_ILLEGAL_COMMAND)
 			cmd->retries = 0;
-		}
 	}
 
-	if (host->ongoing_mrq == mrq) {
+	if (host->ongoing_mrq == mrq)
 		host->ongoing_mrq = NULL;
-	}
 
 	mmc_complete_cmd(mrq);
 
@@ -180,44 +173,42 @@ void mmc_request_done(struct mmc_host *host, struct mmc_request *mrq)
 	if (!err || !cmd->retries || mmc_card_removed(host->card)) {
 		mmc_should_fail_request(host, mrq);
 
-		if (!host->ongoing_mrq) {
+		if (!host->ongoing_mrq)
 			led_trigger_event(host->led, LED_OFF);
-		}
 
 		if (mrq->sbc) {
 			pr_debug("%s: req done <CMD%u>: %d: %08x %08x %08x %08x\n",
-			         mmc_hostname(host), mrq->sbc->opcode,
-			         mrq->sbc->error,
-			         mrq->sbc->resp[0], mrq->sbc->resp[1],
-			         mrq->sbc->resp[2], mrq->sbc->resp[3]);
+				mmc_hostname(host), mrq->sbc->opcode,
+				mrq->sbc->error,
+				mrq->sbc->resp[0], mrq->sbc->resp[1],
+				mrq->sbc->resp[2], mrq->sbc->resp[3]);
 		}
 
 		pr_debug("%s: req done (CMD%u): %d: %08x %08x %08x %08x\n",
-		         mmc_hostname(host), cmd->opcode, err,
-		         cmd->resp[0], cmd->resp[1],
-		         cmd->resp[2], cmd->resp[3]);
+			mmc_hostname(host), cmd->opcode, err,
+			cmd->resp[0], cmd->resp[1],
+			cmd->resp[2], cmd->resp[3]);
 
 		if (mrq->data) {
 			pr_debug("%s:     %d bytes transferred: %d\n",
-			         mmc_hostname(host),
-			         mrq->data->bytes_xfered, mrq->data->error);
+				mmc_hostname(host),
+				mrq->data->bytes_xfered, mrq->data->error);
 		}
 
 		if (mrq->stop) {
 			pr_debug("%s:     (CMD%u): %d: %08x %08x %08x %08x\n",
-			         mmc_hostname(host), mrq->stop->opcode,
-			         mrq->stop->error,
-			         mrq->stop->resp[0], mrq->stop->resp[1],
-			         mrq->stop->resp[2], mrq->stop->resp[3]);
+				mmc_hostname(host), mrq->stop->opcode,
+				mrq->stop->error,
+				mrq->stop->resp[0], mrq->stop->resp[1],
+				mrq->stop->resp[2], mrq->stop->resp[3]);
 		}
 	}
 	/*
 	 * Request starter must handle retries - see
 	 * mmc_wait_for_req_done().
 	 */
-	if (mrq->done) {
+	if (mrq->done)
 		mrq->done(mrq);
-	}
 }
 
 EXPORT_SYMBOL(mmc_request_done);
@@ -243,9 +234,8 @@ static void __mmc_start_request(struct mmc_host *host, struct mmc_request *mrq)
 	    host->ops->card_busy) {
 		int tries = 500; /* Wait aprox 500ms at maximum */
 
-		while (host->ops->card_busy(host) && --tries) {
+		while (host->ops->card_busy(host) && --tries)
 			mmc_delay(1);
-		}
 
 		if (tries == 0) {
 			mrq->cmd->error = -EBUSY;
@@ -265,44 +255,43 @@ static void __mmc_start_request(struct mmc_host *host, struct mmc_request *mrq)
 
 	trace_mmc_request_start(host, mrq);
 
-	if (host->cqe_on) {
+	if (host->cqe_on)
 		host->cqe_ops->cqe_off(host);
-	}
 
 	host->ops->request(host, mrq);
 }
 
 static void mmc_mrq_pr_debug(struct mmc_host *host, struct mmc_request *mrq,
-                             bool cqe)
+			     bool cqe)
 {
 	if (mrq->sbc) {
 		pr_debug("<%s: starting CMD%u arg %08x flags %08x>\n",
-		         mmc_hostname(host), mrq->sbc->opcode,
-		         mrq->sbc->arg, mrq->sbc->flags);
+			 mmc_hostname(host), mrq->sbc->opcode,
+			 mrq->sbc->arg, mrq->sbc->flags);
 	}
 
 	if (mrq->cmd) {
 		pr_debug("%s: starting %sCMD%u arg %08x flags %08x\n",
-		         mmc_hostname(host), cqe ? "CQE direct " : "",
-		         mrq->cmd->opcode, mrq->cmd->arg, mrq->cmd->flags);
+			 mmc_hostname(host), cqe ? "CQE direct " : "",
+			 mrq->cmd->opcode, mrq->cmd->arg, mrq->cmd->flags);
 	} else if (cqe) {
 		pr_debug("%s: starting CQE transfer for tag %d blkaddr %u\n",
-		         mmc_hostname(host), mrq->tag, mrq->data->blk_addr);
+			 mmc_hostname(host), mrq->tag, mrq->data->blk_addr);
 	}
 
 	if (mrq->data) {
 		pr_debug("%s:     blksz %d blocks %d flags %08x "
-		         "tsac %d ms nsac %d\n",
-		         mmc_hostname(host), mrq->data->blksz,
-		         mrq->data->blocks, mrq->data->flags,
-		         mrq->data->timeout_ns / 1000000,
-		         mrq->data->timeout_clks);
+			"tsac %d ms nsac %d\n",
+			mmc_hostname(host), mrq->data->blksz,
+			mrq->data->blocks, mrq->data->flags,
+			mrq->data->timeout_ns / 1000000,
+			mrq->data->timeout_clks);
 	}
 
 	if (mrq->stop) {
 		pr_debug("%s:     CMD%u arg %08x flags %08x\n",
-		         mmc_hostname(host), mrq->stop->opcode,
-		         mrq->stop->arg, mrq->stop->flags);
+			 mmc_hostname(host), mrq->stop->opcode,
+			 mrq->stop->arg, mrq->stop->flags);
 	}
 }
 
@@ -323,15 +312,13 @@ static int mmc_mrq_prep(struct mmc_host *host, struct mmc_request *mrq)
 	if (mrq->data) {
 		if (mrq->data->blksz > host->max_blk_size ||
 		    mrq->data->blocks > host->max_blk_count ||
-		    mrq->data->blocks * mrq->data->blksz > host->max_req_size) {
+		    mrq->data->blocks * mrq->data->blksz > host->max_req_size)
 			return -EINVAL;
-		}
 
 		for_each_sg(mrq->data->sg, sg, mrq->data->sg_len, i)
-		sz += sg->length;
-		if (sz != mrq->data->blocks * mrq->data->blksz) {
+			sz += sg->length;
+		if (sz != mrq->data->blocks * mrq->data->blksz)
 			return -EINVAL;
-		}
 
 		mrq->data->error = 0;
 		mrq->data->mrq = mrq;
@@ -353,18 +340,16 @@ int mmc_start_request(struct mmc_host *host, struct mmc_request *mrq)
 
 	mmc_retune_hold(host);
 
-	if (mmc_card_removed(host->card)) {
+	if (mmc_card_removed(host->card))
 		return -ENOMEDIUM;
-	}
 
 	mmc_mrq_pr_debug(host, mrq, false);
 
 	WARN_ON(!host->claimed);
 
 	err = mmc_mrq_prep(host, mrq);
-	if (err) {
+	if (err)
 		return err;
-	}
 
 	led_trigger_event(host->led, LED_FULL);
 	__mmc_start_request(host, mrq);
@@ -386,9 +371,8 @@ static inline void mmc_wait_ongoing_tfr_cmd(struct mmc_host *host)
 	 * If there is an ongoing transfer, wait for the command line to become
 	 * available.
 	 */
-	if (ongoing_mrq && !completion_done(&ongoing_mrq->cmd_completion)) {
+	if (ongoing_mrq && !completion_done(&ongoing_mrq->cmd_completion))
 		wait_for_completion(&ongoing_mrq->cmd_completion);
-	}
 }
 
 static int __mmc_start_req(struct mmc_host *host, struct mmc_request *mrq)
@@ -420,14 +404,13 @@ void mmc_wait_for_req_done(struct mmc_host *host, struct mmc_request *mrq)
 		cmd = mrq->cmd;
 
 		if (!cmd->error || !cmd->retries ||
-		    mmc_card_removed(host->card)) {
+		    mmc_card_removed(host->card))
 			break;
-		}
 
 		mmc_retune_recheck(host);
 
 		pr_debug("%s: req failed (CMD%u): %d, retrying...\n",
-		         mmc_hostname(host), cmd->opcode, cmd->error);
+			 mmc_hostname(host), cmd->opcode, cmd->error);
 		cmd->retries--;
 		cmd->error = 0;
 		__mmc_start_request(host, mrq);
@@ -456,23 +439,20 @@ int mmc_cqe_start_req(struct mmc_host *host, struct mmc_request *mrq)
 	 * ->cqe_off().
 	 */
 	err = mmc_retune(host);
-	if (err) {
+	if (err)
 		goto out_err;
-	}
 
 	mrq->host = host;
 
 	mmc_mrq_pr_debug(host, mrq, true);
 
 	err = mmc_mrq_prep(host, mrq);
-	if (err) {
+	if (err)
 		goto out_err;
-	}
 
 	err = host->cqe_ops->cqe_request(host, mrq);
-	if (err) {
+	if (err)
 		goto out_err;
-	}
 
 	trace_mmc_request_start(host, mrq);
 
@@ -481,22 +461,22 @@ int mmc_cqe_start_req(struct mmc_host *host, struct mmc_request *mrq)
 out_err:
 	if (mrq->cmd) {
 		pr_debug("%s: failed to start CQE direct CMD%u, error %d\n",
-		         mmc_hostname(host), mrq->cmd->opcode, err);
+			 mmc_hostname(host), mrq->cmd->opcode, err);
 	} else {
 		pr_debug("%s: failed to start CQE transfer for tag %d, error %d\n",
-		         mmc_hostname(host), mrq->tag, err);
+			 mmc_hostname(host), mrq->tag, err);
 	}
 	return err;
 }
 EXPORT_SYMBOL(mmc_cqe_start_req);
 
 /**
- *  mmc_cqe_request_done - CQE has finished processing an MMC request
- *  @host: MMC host which completed request
- *  @mrq: MMC request which completed
+ *	mmc_cqe_request_done - CQE has finished processing an MMC request
+ *	@host: MMC host which completed request
+ *	@mrq: MMC request which completed
  *
- *  CQE drivers should call this function when they have completed
- *  their processing of a request.
+ *	CQE drivers should call this function when they have completed
+ *	their processing of a request.
  */
 void mmc_cqe_request_done(struct mmc_host *host, struct mmc_request *mrq)
 {
@@ -504,24 +484,23 @@ void mmc_cqe_request_done(struct mmc_host *host, struct mmc_request *mrq)
 
 	/* Flag re-tuning needed on CRC errors */
 	if ((mrq->cmd && mrq->cmd->error == -EILSEQ) ||
-	    (mrq->data && mrq->data->error == -EILSEQ)) {
+	    (mrq->data && mrq->data->error == -EILSEQ))
 		mmc_retune_needed(host);
-	}
 
 	trace_mmc_request_done(host, mrq);
 
 	if (mrq->cmd) {
 		pr_debug("%s: CQE req done (direct CMD%u): %d\n",
-		         mmc_hostname(host), mrq->cmd->opcode, mrq->cmd->error);
+			 mmc_hostname(host), mrq->cmd->opcode, mrq->cmd->error);
 	} else {
 		pr_debug("%s: CQE transfer done tag %d\n",
-		         mmc_hostname(host), mrq->tag);
+			 mmc_hostname(host), mrq->tag);
 	}
 
 	if (mrq->data) {
 		pr_debug("%s:     %d bytes transferred: %d\n",
-		         mmc_hostname(host),
-		         mrq->data->bytes_xfered, mrq->data->error);
+			 mmc_hostname(host),
+			 mrq->data->bytes_xfered, mrq->data->error);
 	}
 
 	mrq->done(mrq);
@@ -529,20 +508,19 @@ void mmc_cqe_request_done(struct mmc_host *host, struct mmc_request *mrq)
 EXPORT_SYMBOL(mmc_cqe_request_done);
 
 /**
- *  mmc_cqe_post_req - CQE post process of a completed MMC request
- *  @host: MMC host
- *  @mrq: MMC request to be processed
+ *	mmc_cqe_post_req - CQE post process of a completed MMC request
+ *	@host: MMC host
+ *	@mrq: MMC request to be processed
  */
 void mmc_cqe_post_req(struct mmc_host *host, struct mmc_request *mrq)
 {
-	if (host->cqe_ops->cqe_post_req) {
+	if (host->cqe_ops->cqe_post_req)
 		host->cqe_ops->cqe_post_req(host, mrq);
-	}
 }
 EXPORT_SYMBOL(mmc_cqe_post_req);
 
 /* Arbitrary 1 second timeout */
-#define MMC_CQE_RECOVERY_TIMEOUT    1000
+#define MMC_CQE_RECOVERY_TIMEOUT	1000
 
 /*
  * mmc_cqe_recovery - Recover from CQE errors.
@@ -587,9 +565,8 @@ int mmc_cqe_recovery(struct mmc_host *host)
 
 	host->cqe_ops->cqe_recovery_finish(host);
 
-	if (err) {
+	if (err)
 		err = mmc_wait_for_cmd(host, &cmd, MMC_CMD_RETRIES);
-	}
 
 	mmc_retune_release(host);
 
@@ -598,16 +575,16 @@ int mmc_cqe_recovery(struct mmc_host *host)
 EXPORT_SYMBOL(mmc_cqe_recovery);
 
 /**
- *  mmc_is_req_done - Determine if a 'cap_cmd_during_tfr' request is done
- *  @host: MMC host
- *  @mrq: MMC request
+ *	mmc_is_req_done - Determine if a 'cap_cmd_during_tfr' request is done
+ *	@host: MMC host
+ *	@mrq: MMC request
  *
- *  mmc_is_req_done() is used with requests that have
- *  mrq->cap_cmd_during_tfr = true. mmc_is_req_done() must be called after
- *  starting a request and before waiting for it to complete. That is,
- *  either in between calls to mmc_start_req(), or after mmc_wait_for_req()
- *  and before mmc_wait_for_req_done(). If it is called at other times the
- *  result is not meaningful.
+ *	mmc_is_req_done() is used with requests that have
+ *	mrq->cap_cmd_during_tfr = true. mmc_is_req_done() must be called after
+ *	starting a request and before waiting for it to complete. That is,
+ *	either in between calls to mmc_start_req(), or after mmc_wait_for_req()
+ *	and before mmc_wait_for_req_done(). If it is called at other times the
+ *	result is not meaningful.
  */
 bool mmc_is_req_done(struct mmc_host *host, struct mmc_request *mrq)
 {
@@ -616,36 +593,35 @@ bool mmc_is_req_done(struct mmc_host *host, struct mmc_request *mrq)
 EXPORT_SYMBOL(mmc_is_req_done);
 
 /**
- *  mmc_wait_for_req - start a request and wait for completion
- *  @host: MMC host to start command
- *  @mrq: MMC request to start
+ *	mmc_wait_for_req - start a request and wait for completion
+ *	@host: MMC host to start command
+ *	@mrq: MMC request to start
  *
- *  Start a new MMC custom command request for a host, and wait
- *  for the command to complete. In the case of 'cap_cmd_during_tfr'
- *  requests, the transfer is ongoing and the caller can issue further
- *  commands that do not use the data lines, and then wait by calling
- *  mmc_wait_for_req_done().
- *  Does not attempt to parse the response.
+ *	Start a new MMC custom command request for a host, and wait
+ *	for the command to complete. In the case of 'cap_cmd_during_tfr'
+ *	requests, the transfer is ongoing and the caller can issue further
+ *	commands that do not use the data lines, and then wait by calling
+ *	mmc_wait_for_req_done().
+ *	Does not attempt to parse the response.
  */
 void mmc_wait_for_req(struct mmc_host *host, struct mmc_request *mrq)
 {
 	__mmc_start_req(host, mrq);
 
-	if (!mrq->cap_cmd_during_tfr) {
+	if (!mrq->cap_cmd_during_tfr)
 		mmc_wait_for_req_done(host, mrq);
-	}
 }
 EXPORT_SYMBOL(mmc_wait_for_req);
 
 /**
- *  mmc_wait_for_cmd - start a command and wait for completion
- *  @host: MMC host to start command
- *  @cmd: MMC command to start
- *  @retries: maximum number of retries
+ *	mmc_wait_for_cmd - start a command and wait for completion
+ *	@host: MMC host to start command
+ *	@cmd: MMC command to start
+ *	@retries: maximum number of retries
  *
- *  Start a new MMC command for a host, and wait for the command
- *  to complete.  Return any error that occurred while the command
- *  was executing.  Do not attempt to parse the response.
+ *	Start a new MMC command for a host, and wait for the command
+ *	to complete.  Return any error that occurred while the command
+ *	was executing.  Do not attempt to parse the response.
  */
 int mmc_wait_for_cmd(struct mmc_host *host, struct mmc_command *cmd, int retries)
 {
@@ -667,12 +643,12 @@ int mmc_wait_for_cmd(struct mmc_host *host, struct mmc_command *cmd, int retries
 EXPORT_SYMBOL(mmc_wait_for_cmd);
 
 /**
- *  mmc_set_data_timeout - set the timeout for a data command
- *  @data: data phase for command
- *  @card: the MMC card associated with the data transfer
+ *	mmc_set_data_timeout - set the timeout for a data command
+ *	@data: data phase for command
+ *	@card: the MMC card associated with the data transfer
  *
- *  Computes the data timeout parameters according to the
- *  correct algorithm given the card type.
+ *	Computes the data timeout parameters according to the
+ *	correct algorithm given the card type.
  */
 void mmc_set_data_timeout(struct mmc_data *data, const struct mmc_card *card)
 {
@@ -696,9 +672,8 @@ void mmc_set_data_timeout(struct mmc_data *data, const struct mmc_card *card)
 	 * Scale up the multiplier (and therefore the timeout) by
 	 * the r2w factor for writes.
 	 */
-	if (data->flags & MMC_DATA_WRITE) {
+	if (data->flags & MMC_DATA_WRITE)
 		mult <<= card->csd.r2w_factor;
-	}
 
 	data->timeout_ns = card->csd.taac_ns * mult;
 	data->timeout_clks = card->csd.taac_clks * mult;
@@ -712,7 +687,7 @@ void mmc_set_data_timeout(struct mmc_data *data, const struct mmc_card *card)
 		timeout_us = data->timeout_ns / 1000;
 		if (card->host->ios.clock)
 			timeout_us += data->timeout_clks * 1000 /
-			              (card->host->ios.clock / 1000);
+				(card->host->ios.clock / 1000);
 
 		if (data->flags & MMC_DATA_WRITE)
 			/*
@@ -723,11 +698,9 @@ void mmc_set_data_timeout(struct mmc_data *data, const struct mmc_card *card)
 			 * previous value of 300ms is known to be
 			 * insufficient for some cards.
 			 */
-		{
 			limit_us = 3000000;
-		} else {
+		else
 			limit_us = 100000;
-		}
 
 		/*
 		 * SDHC cards always use these fixed values.
@@ -738,9 +711,8 @@ void mmc_set_data_timeout(struct mmc_data *data, const struct mmc_card *card)
 		}
 
 		/* assign limit value if invalid */
-		if (timeout_us == 0) {
+		if (timeout_us == 0)
 			data->timeout_ns = limit_us * 1000;
-		}
 	}
 
 	/*
@@ -762,13 +734,11 @@ void mmc_set_data_timeout(struct mmc_data *data, const struct mmc_card *card)
 	 */
 	if (mmc_host_is_spi(card->host)) {
 		if (data->flags & MMC_DATA_WRITE) {
-			if (data->timeout_ns < 1000000000) {
-				data->timeout_ns = 1000000000;    /* 1s */
-			}
+			if (data->timeout_ns < 1000000000)
+				data->timeout_ns = 1000000000;	/* 1s */
 		} else {
-			if (data->timeout_ns < 100000000) {
-				data->timeout_ns =  100000000;    /* 100ms */
-			}
+			if (data->timeout_ns < 100000000)
+				data->timeout_ns =  100000000;	/* 100ms */
 		}
 	}
 }
@@ -779,42 +749,40 @@ EXPORT_SYMBOL(mmc_set_data_timeout);
  * no context but the task is the same.
  */
 static inline bool mmc_ctx_matches(struct mmc_host *host, struct mmc_ctx *ctx,
-                                   struct task_struct *task)
+				   struct task_struct *task)
 {
 	return host->claimer == ctx ||
 	       (!ctx && task && host->claimer->task == task);
 }
 
 static inline void mmc_ctx_set_claimer(struct mmc_host *host,
-                                       struct mmc_ctx *ctx,
-                                       struct task_struct *task)
+				       struct mmc_ctx *ctx,
+				       struct task_struct *task)
 {
 	if (!host->claimer) {
-		if (ctx) {
+		if (ctx)
 			host->claimer = ctx;
-		} else {
+		else
 			host->claimer = &host->default_ctx;
-		}
 	}
-	if (task) {
+	if (task)
 		host->claimer->task = task;
-	}
 }
 
 /**
- *  __mmc_claim_host - exclusively claim a host
- *  @host: mmc host to claim
- *  @ctx: context that claims the host or NULL in which case the default
- *  context will be used
- *  @abort: whether or not the operation should be aborted
+ *	__mmc_claim_host - exclusively claim a host
+ *	@host: mmc host to claim
+ *	@ctx: context that claims the host or NULL in which case the default
+ *	context will be used
+ *	@abort: whether or not the operation should be aborted
  *
- *  Claim a host for a set of operations.  If @abort is non null and
- *  dereference a non-zero value then this will return prematurely with
- *  that non-zero value without acquiring the lock.  Returns zero
- *  with the lock held otherwise.
+ *	Claim a host for a set of operations.  If @abort is non null and
+ *	dereference a non-zero value then this will return prematurely with
+ *	that non-zero value without acquiring the lock.  Returns zero
+ *	with the lock held otherwise.
  */
 int __mmc_claim_host(struct mmc_host *host, struct mmc_ctx *ctx,
-                     atomic_t *abort)
+		     atomic_t *abort)
 {
 	struct task_struct *task = ctx ? NULL : current;
 	DECLARE_WAITQUEUE(wait, current);
@@ -829,9 +797,8 @@ int __mmc_claim_host(struct mmc_host *host, struct mmc_ctx *ctx,
 	while (1) {
 		set_current_state(TASK_UNINTERRUPTIBLE);
 		stop = abort ? atomic_read(abort) : 0;
-		if (stop || !host->claimed || mmc_ctx_matches(host, ctx, task)) {
+		if (stop || !host->claimed || mmc_ctx_matches(host, ctx, task))
 			break;
-		}
 		spin_unlock_irqrestore(&host->lock, flags);
 		schedule();
 		spin_lock_irqsave(&host->lock, flags);
@@ -841,29 +808,26 @@ int __mmc_claim_host(struct mmc_host *host, struct mmc_ctx *ctx,
 		host->claimed = 1;
 		mmc_ctx_set_claimer(host, ctx, task);
 		host->claim_cnt += 1;
-		if (host->claim_cnt == 1) {
+		if (host->claim_cnt == 1)
 			pm = true;
-		}
-	} else {
+	} else
 		wake_up(&host->wq);
-	}
 	spin_unlock_irqrestore(&host->lock, flags);
 	remove_wait_queue(&host->wq, &wait);
 
-	if (pm) {
+	if (pm)
 		pm_runtime_get_sync(mmc_dev(host));
-	}
 
 	return stop;
 }
 EXPORT_SYMBOL(__mmc_claim_host);
 
 /**
- *  mmc_release_host - release a host
- *  @host: mmc host to release
+ *	mmc_release_host - release a host
+ *	@host: mmc host to release
  *
- *  Release a MMC host, allowing others to claim the host
- *  for their operations.
+ *	Release a MMC host, allowing others to claim the host
+ *	for their operations.
  */
 void mmc_release_host(struct mmc_host *host)
 {
@@ -882,11 +846,10 @@ void mmc_release_host(struct mmc_host *host)
 		spin_unlock_irqrestore(&host->lock, flags);
 		wake_up(&host->wq);
 		pm_runtime_mark_last_busy(mmc_dev(host));
-		if (host->caps & MMC_CAP_SYNC_RUNTIME_PM) {
+		if (host->caps & MMC_CAP_SYNC_RUNTIME_PM)
 			pm_runtime_put_sync_suspend(mmc_dev(host));
-		} else {
+		else
 			pm_runtime_put_autosuspend(mmc_dev(host));
-		}
 	}
 }
 EXPORT_SYMBOL(mmc_release_host);
@@ -927,10 +890,10 @@ static inline void mmc_set_ios(struct mmc_host *host)
 	struct mmc_ios *ios = &host->ios;
 
 	pr_debug("%s: clock %uHz busmode %u powermode %u cs %u Vdd %u "
-	         "width %u timing %u\n",
-	         mmc_hostname(host), ios->clock, ios->bus_mode,
-	         ios->power_mode, ios->chip_select, ios->vdd,
-	         1 << ios->bus_width, ios->timing);
+		"width %u timing %u\n",
+		 mmc_hostname(host), ios->clock, ios->bus_mode,
+		 ios->power_mode, ios->chip_select, ios->vdd,
+		 1 << ios->bus_width, ios->timing);
 
 	host->ops->set_ios(host, ios);
 }
@@ -952,9 +915,8 @@ void mmc_set_clock(struct mmc_host *host, unsigned int hz)
 {
 	WARN_ON(hz && hz < host->f_min);
 
-	if (hz > host->f_max) {
+	if (hz > host->f_max)
 		hz = host->f_max;
-	}
 
 	host->ios.clock = hz;
 	mmc_set_ios(host);
@@ -966,19 +928,16 @@ int mmc_execute_tuning(struct mmc_card *card)
 	u32 opcode;
 	int err;
 
-	if (!host->ops->execute_tuning) {
+	if (!host->ops->execute_tuning)
 		return 0;
-	}
 
-	if (host->cqe_on) {
+	if (host->cqe_on)
 		host->cqe_ops->cqe_off(host);
-	}
 
-	if (mmc_card_mmc(card)) {
+	if (mmc_card_mmc(card))
 		opcode = MMC_SEND_TUNING_BLOCK_HS200;
-	} else {
+	else
 		opcode = MMC_SEND_TUNING_BLOCK;
-	}
 
 	err = host->ops->execute_tuning(host, opcode);
 	if (!err) {
@@ -990,7 +949,7 @@ int mmc_execute_tuning(struct mmc_card *card)
 	/* Only print error when we don't check for card removal */
 	if (!host->detect_change) {
 		pr_err("%s: tuning execution failed: %d\n",
-		       mmc_hostname(host), err);
+			mmc_hostname(host), err);
 		mmc_debugfs_err_stats_inc(host, MMC_ERR_TUNING);
 	}
 
@@ -1020,17 +979,15 @@ void mmc_set_bus_width(struct mmc_host *host, unsigned int width)
  */
 void mmc_set_initial_state(struct mmc_host *host)
 {
-	if (host->cqe_on) {
+	if (host->cqe_on)
 		host->cqe_ops->cqe_off(host);
-	}
 
 	mmc_retune_disable(host);
 
-	if (mmc_host_is_spi(host)) {
+	if (mmc_host_is_spi(host))
 		host->ios.chip_select = MMC_CS_HIGH;
-	} else {
+	else
 		host->ios.chip_select = MMC_CS_DONTCARE;
-	}
 	host->ios.bus_mode = MMC_BUSMODE_PUSHPULL;
 	host->ios.bus_width = MMC_BUS_WIDTH_1;
 	host->ios.timing = MMC_TIMING_LEGACY;
@@ -1042,9 +999,8 @@ void mmc_set_initial_state(struct mmc_host *host)
 	 * actually enable it in ext_csd.
 	 */
 	if ((host->caps2 & MMC_CAP2_HS400_ES) &&
-	    host->ops->hs400_enhanced_strobe) {
+	     host->ops->hs400_enhanced_strobe)
 		host->ops->hs400_enhanced_strobe(host, &host->ios);
-	}
 
 	mmc_set_ios(host);
 
@@ -1053,8 +1009,8 @@ void mmc_set_initial_state(struct mmc_host *host)
 
 /**
  * mmc_vdd_to_ocrbitnum - Convert a voltage to the OCR bit number
- * @vdd:    voltage (mV)
- * @low_bits:   prefer low bits in boundary cases
+ * @vdd:	voltage (mV)
+ * @low_bits:	prefer low bits in boundary cases
  *
  * This function returns the OCR bit number according to the provided @vdd
  * value. If conversion is not possible a negative errno value returned.
@@ -1071,30 +1027,26 @@ static int mmc_vdd_to_ocrbitnum(int vdd, bool low_bits)
 	const int max_bit = ilog2(MMC_VDD_35_36);
 	int bit;
 
-	if (vdd < 1650 || vdd > 3600) {
+	if (vdd < 1650 || vdd > 3600)
 		return -EINVAL;
-	}
 
-	if (vdd >= 1650 && vdd <= 1950) {
+	if (vdd >= 1650 && vdd <= 1950)
 		return ilog2(MMC_VDD_165_195);
-	}
 
-	if (low_bits) {
+	if (low_bits)
 		vdd -= 1;
-	}
 
 	/* Base 2000 mV, step 100 mV, bit's base 8. */
 	bit = (vdd - 2000) / 100 + 8;
-	if (bit > max_bit) {
+	if (bit > max_bit)
 		return max_bit;
-	}
 	return bit;
 }
 
 /**
  * mmc_vddrange_to_ocrmask - Convert a voltage range to the OCR mask
- * @vdd_min:    minimum voltage value (mV)
- * @vdd_max:    maximum voltage value (mV)
+ * @vdd_min:	minimum voltage value (mV)
+ * @vdd_max:	maximum voltage value (mV)
  *
  * This function returns the OCR mask bits according to the provided @vdd_min
  * and @vdd_max values. If conversion is not possible the function returns 0.
@@ -1108,26 +1060,22 @@ u32 mmc_vddrange_to_ocrmask(int vdd_min, int vdd_max)
 {
 	u32 mask = 0;
 
-	if (vdd_max < vdd_min) {
+	if (vdd_max < vdd_min)
 		return 0;
-	}
 
 	/* Prefer high bits for the boundary vdd_max values. */
 	vdd_max = mmc_vdd_to_ocrbitnum(vdd_max, false);
-	if (vdd_max < 0) {
+	if (vdd_max < 0)
 		return 0;
-	}
 
 	/* Prefer low bits for the boundary vdd_min values. */
 	vdd_min = mmc_vdd_to_ocrbitnum(vdd_min, true);
-	if (vdd_min < 0) {
+	if (vdd_min < 0)
 		return 0;
-	}
 
 	/* Fill the mask, from max bit to min bit. */
-	while (vdd_max >= vdd_min) {
+	while (vdd_max >= vdd_min)
 		mask |= 1 << vdd_max--;
-	}
 
 	return mask;
 }
@@ -1138,26 +1086,23 @@ static int mmc_of_get_func_num(struct device_node *node)
 	int ret;
 
 	ret = of_property_read_u32(node, "reg", &reg);
-	if (ret < 0) {
+	if (ret < 0)
 		return ret;
-	}
 
 	return reg;
 }
 
 struct device_node *mmc_of_find_child_device(struct mmc_host *host,
-        unsigned func_num)
+		unsigned func_num)
 {
 	struct device_node *node;
 
-	if (!host->parent || !host->parent->of_node) {
+	if (!host->parent || !host->parent->of_node)
 		return NULL;
-	}
 
 	for_each_child_of_node(host->parent->of_node, node) {
-		if (mmc_of_get_func_num(node) == func_num) {
+		if (mmc_of_get_func_num(node) == func_num)
 			return node;
-		}
 	}
 
 	return NULL;
@@ -1177,7 +1122,7 @@ u32 mmc_select_voltage(struct mmc_host *host, u32 ocr)
 	 */
 	if (ocr & 0x7F) {
 		dev_warn(mmc_dev(host),
-		         "card claims to support voltages below defined range\n");
+		"card claims to support voltages below defined range\n");
 		ocr &= ~0x7F;
 	}
 
@@ -1200,9 +1145,8 @@ u32 mmc_select_voltage(struct mmc_host *host, u32 ocr)
 		 * we must shift the mask '3' with (bit - 1).
 		 */
 		ocr &= 3 << (bit - 1);
-		if (bit != host->ios.vdd) {
+		if (bit != host->ios.vdd)
 			dev_warn(mmc_dev(host), "exceeding card's volts\n");
-		}
 	}
 
 	return ocr;
@@ -1214,13 +1158,11 @@ int mmc_set_signal_voltage(struct mmc_host *host, int signal_voltage)
 	int old_signal_voltage = host->ios.signal_voltage;
 
 	host->ios.signal_voltage = signal_voltage;
-	if (host->ops->start_signal_voltage_switch) {
+	if (host->ops->start_signal_voltage_switch)
 		err = host->ops->start_signal_voltage_switch(host, &host->ios);
-	}
 
-	if (err) {
+	if (err)
 		host->ios.signal_voltage = old_signal_voltage;
-	}
 
 	return err;
 
@@ -1229,13 +1171,12 @@ int mmc_set_signal_voltage(struct mmc_host *host, int signal_voltage)
 void mmc_set_initial_signal_voltage(struct mmc_host *host)
 {
 	/* Try to set signal voltage to 3.3V but fall back to 1.8v or 1.2v */
-	if (!mmc_set_signal_voltage(host, MMC_SIGNAL_VOLTAGE_330)) {
+	if (!mmc_set_signal_voltage(host, MMC_SIGNAL_VOLTAGE_330))
 		dev_dbg(mmc_dev(host), "Initial signal voltage of 3.3v\n");
-	} else if (!mmc_set_signal_voltage(host, MMC_SIGNAL_VOLTAGE_180)) {
+	else if (!mmc_set_signal_voltage(host, MMC_SIGNAL_VOLTAGE_180))
 		dev_dbg(mmc_dev(host), "Initial signal voltage of 1.8v\n");
-	} else if (!mmc_set_signal_voltage(host, MMC_SIGNAL_VOLTAGE_120)) {
+	else if (!mmc_set_signal_voltage(host, MMC_SIGNAL_VOLTAGE_120))
 		dev_dbg(mmc_dev(host), "Initial signal voltage of 1.2v\n");
-	}
 }
 
 int mmc_host_set_uhs_voltage(struct mmc_host *host)
@@ -1250,9 +1191,8 @@ int mmc_host_set_uhs_voltage(struct mmc_host *host)
 	host->ios.clock = 0;
 	mmc_set_ios(host);
 
-	if (mmc_set_signal_voltage(host, MMC_SIGNAL_VOLTAGE_180)) {
+	if (mmc_set_signal_voltage(host, MMC_SIGNAL_VOLTAGE_180))
 		return -EAGAIN;
-	}
 
 	/* Keep clock gated for at least 10 ms, though spec only says 5 ms */
 	mmc_delay(10);
@@ -1271,25 +1211,22 @@ int mmc_set_uhs_voltage(struct mmc_host *host, u32 ocr)
 	 * If we cannot switch voltages, return failure so the caller
 	 * can continue without UHS mode
 	 */
-	if (!host->ops->start_signal_voltage_switch) {
+	if (!host->ops->start_signal_voltage_switch)
 		return -EPERM;
-	}
 	if (!host->ops->card_busy)
 		pr_warn("%s: cannot verify signal voltage switch\n",
-		        mmc_hostname(host));
+			mmc_hostname(host));
 
 	cmd.opcode = SD_SWITCH_VOLTAGE;
 	cmd.arg = 0;
 	cmd.flags = MMC_RSP_R1 | MMC_CMD_AC;
 
 	err = mmc_wait_for_cmd(host, &cmd, 0);
-	if (err) {
+	if (err)
 		goto power_cycle;
-	}
 
-	if (!mmc_host_is_spi(host) && (cmd.resp[0] & R1_ERROR)) {
+	if (!mmc_host_is_spi(host) && (cmd.resp[0] & R1_ERROR))
 		return -EIO;
-	}
 
 	/*
 	 * The card should drive cmd and dat[0:3] low immediately
@@ -1317,14 +1254,13 @@ int mmc_set_uhs_voltage(struct mmc_host *host, u32 ocr)
 	 * Failure to switch is indicated by the card holding
 	 * dat[0:3] low
 	 */
-	if (host->ops->card_busy && host->ops->card_busy(host)) {
+	if (host->ops->card_busy && host->ops->card_busy(host))
 		err = -EAGAIN;
-	}
 
 power_cycle:
 	if (err) {
 		pr_debug("%s: Signal voltage switch failed, "
-		         "power cycling card\n", mmc_hostname(host));
+			"power cycling card\n", mmc_hostname(host));
 		mmc_power_cycle(host, ocr);
 	}
 
@@ -1350,29 +1286,25 @@ void mmc_set_driver_type(struct mmc_host *host, unsigned int drv_type)
 }
 
 int mmc_select_drive_strength(struct mmc_card *card, unsigned int max_dtr,
-                              int card_drv_type, int *drv_type)
+			      int card_drv_type, int *drv_type)
 {
 	struct mmc_host *host = card->host;
 	int host_drv_type = SD_DRIVER_TYPE_B;
 
 	*drv_type = 0;
 
-	if (!host->ops->select_drive_strength) {
+	if (!host->ops->select_drive_strength)
 		return 0;
-	}
 
 	/* Use SD definition of driver strength for hosts */
-	if (host->caps & MMC_CAP_DRIVER_TYPE_A) {
+	if (host->caps & MMC_CAP_DRIVER_TYPE_A)
 		host_drv_type |= SD_DRIVER_TYPE_A;
-	}
 
-	if (host->caps & MMC_CAP_DRIVER_TYPE_C) {
+	if (host->caps & MMC_CAP_DRIVER_TYPE_C)
 		host_drv_type |= SD_DRIVER_TYPE_C;
-	}
 
-	if (host->caps & MMC_CAP_DRIVER_TYPE_D) {
+	if (host->caps & MMC_CAP_DRIVER_TYPE_D)
 		host_drv_type |= SD_DRIVER_TYPE_D;
-	}
 
 	/*
 	 * The drive strength that the hardware can support
@@ -1381,9 +1313,9 @@ int mmc_select_drive_strength(struct mmc_card *card, unsigned int max_dtr,
 	 * return what is possible given the options
 	 */
 	return host->ops->select_drive_strength(card, max_dtr,
-	                                        host_drv_type,
-	                                        card_drv_type,
-	                                        drv_type);
+						host_drv_type,
+						card_drv_type,
+						drv_type);
 }
 
 /*
@@ -1399,9 +1331,8 @@ int mmc_select_drive_strength(struct mmc_card *card, unsigned int max_dtr,
  */
 void mmc_power_up(struct mmc_host *host, u32 ocr)
 {
-	if (host->ios.power_mode == MMC_POWER_ON) {
+	if (host->ios.power_mode == MMC_POWER_ON)
 		return;
-	}
 
 	mmc_pwrseq_pre_power_on(host);
 
@@ -1434,9 +1365,8 @@ void mmc_power_up(struct mmc_host *host, u32 ocr)
 
 void mmc_power_off(struct mmc_host *host)
 {
-	if (host->ios.power_mode == MMC_POWER_OFF) {
+	if (host->ios.power_mode == MMC_POWER_OFF)
 		return;
-	}
 
 	mmc_pwrseq_power_off(host);
 
@@ -1487,23 +1417,22 @@ void _mmc_detect_change(struct mmc_host *host, unsigned long delay, bool cd_irq)
 	 * corresponding uevent. This is especially useful, when CD irq is used
 	 * as a system wakeup, but doesn't hurt in other cases.
 	 */
-	if (cd_irq && !(host->caps & MMC_CAP_NEEDS_POLL)) {
+	if (cd_irq && !(host->caps & MMC_CAP_NEEDS_POLL))
 		__pm_wakeup_event(host->ws, 5000);
-	}
 
 	host->detect_change = 1;
 	mmc_schedule_delayed_work(&host->detect, delay);
 }
 
 /**
- *  mmc_detect_change - process change of state on a MMC socket
- *  @host: host which changed state.
- *  @delay: optional delay to wait before detection (jiffies)
+ *	mmc_detect_change - process change of state on a MMC socket
+ *	@host: host which changed state.
+ *	@delay: optional delay to wait before detection (jiffies)
  *
- *  MMC drivers should call this when they detect a card has been
- *  inserted or removed. The MMC layer will confirm that any
- *  present card is still functional, and initialize any newly
- *  inserted.
+ *	MMC drivers should call this when they detect a card has been
+ *	inserted or removed. The MMC layer will confirm that any
+ *	present card is still functional, and initialize any newly
+ *	inserted.
  */
 void mmc_detect_change(struct mmc_host *host, unsigned long delay)
 {
@@ -1515,11 +1444,10 @@ void mmc_init_erase(struct mmc_card *card)
 {
 	unsigned int sz;
 
-	if (is_power_of_2(card->erase_size)) {
+	if (is_power_of_2(card->erase_size))
 		card->erase_shift = ffs(card->erase_size) - 1;
-	} else {
+	else
 		card->erase_shift = 0;
-	}
 
 	/*
 	 * It is possible to erase an arbitrarily large area of an SD or MMC
@@ -1541,26 +1469,23 @@ void mmc_init_erase(struct mmc_card *card)
 		card->erase_shift = ffs(card->ssr.au) - 1;
 	} else if (card->erase_size) {
 		sz = (card->csd.capacity << (card->csd.read_blkbits - 9)) >> 11;
-		if (sz < 128) {
+		if (sz < 128)
 			card->pref_erase = 512 * 1024 / 512;
-		} else if (sz < 512) {
+		else if (sz < 512)
 			card->pref_erase = 1024 * 1024 / 512;
-		} else if (sz < 1024) {
+		else if (sz < 1024)
 			card->pref_erase = 2 * 1024 * 1024 / 512;
-		} else {
+		else
 			card->pref_erase = 4 * 1024 * 1024 / 512;
-		}
-		if (card->pref_erase < card->erase_size) {
+		if (card->pref_erase < card->erase_size)
 			card->pref_erase = card->erase_size;
-		} else {
+		else {
 			sz = card->pref_erase % card->erase_size;
-			if (sz) {
+			if (sz)
 				card->pref_erase += card->erase_size - sz;
-			}
 		}
-	} else {
+	} else
 		card->pref_erase = 0;
-	}
 }
 
 static bool is_trim_arg(unsigned int arg)
@@ -1569,7 +1494,7 @@ static bool is_trim_arg(unsigned int arg)
 }
 
 static unsigned int mmc_mmc_erase_timeout(struct mmc_card *card,
-        unsigned int arg, unsigned int qty)
+				          unsigned int arg, unsigned int qty)
 {
 	unsigned int erase_timeout;
 
@@ -1578,11 +1503,10 @@ static unsigned int mmc_mmc_erase_timeout(struct mmc_card *card,
 		erase_timeout = card->ext_csd.trim_timeout;
 	} else if (card->ext_csd.erase_group_def & 1) {
 		/* High Capacity Erase Group Size uses HC timeouts */
-		if (arg == MMC_TRIM_ARG) {
+		if (arg == MMC_TRIM_ARG)
 			erase_timeout = card->ext_csd.trim_timeout;
-		} else {
+		else
 			erase_timeout = card->ext_csd.hc_erase_timeout;
-		}
 	} else {
 		/* CSD Erase Group Size uses write timeout */
 		unsigned int mult = (10 << card->csd.r2w_factor);
@@ -1590,11 +1514,10 @@ static unsigned int mmc_mmc_erase_timeout(struct mmc_card *card,
 		unsigned int timeout_us;
 
 		/* Avoid overflow: e.g. taac_ns=80000000 mult=1280 */
-		if (card->csd.taac_ns < 1000000) {
+		if (card->csd.taac_ns < 1000000)
 			timeout_us = (card->csd.taac_ns * mult) / 1000;
-		} else {
+		else
 			timeout_us = (card->csd.taac_ns / 1000) * mult;
-		}
 
 		/*
 		 * ios.clock is only a target.  The real clock rate might be
@@ -1602,7 +1525,7 @@ static unsigned int mmc_mmc_erase_timeout(struct mmc_card *card,
 		 */
 		timeout_clks <<= 1;
 		timeout_us += (timeout_clks * 1000) /
-		              (card->host->ios.clock / 1000);
+			      (card->host->ios.clock / 1000);
 
 		erase_timeout = timeout_us / 1000;
 
@@ -1610,18 +1533,16 @@ static unsigned int mmc_mmc_erase_timeout(struct mmc_card *card,
 		 * Theoretically, the calculation could underflow so round up
 		 * to 1ms in that case.
 		 */
-		if (!erase_timeout) {
+		if (!erase_timeout)
 			erase_timeout = 1;
-		}
 	}
 
 	/* Multiplier for secure operations */
 	if (arg & MMC_SECURE_ARGS) {
-		if (arg == MMC_SECURE_ERASE_ARG) {
+		if (arg == MMC_SECURE_ERASE_ARG)
 			erase_timeout *= card->ext_csd.sec_erase_mult;
-		} else {
+		else
 			erase_timeout *= card->ext_csd.sec_trim_mult;
-		}
 	}
 
 	erase_timeout *= qty;
@@ -1630,30 +1551,28 @@ static unsigned int mmc_mmc_erase_timeout(struct mmc_card *card,
 	 * Ensure at least a 1 second timeout for SPI as per
 	 * 'mmc_set_data_timeout()'
 	 */
-	if (mmc_host_is_spi(card->host) && erase_timeout < 1000) {
+	if (mmc_host_is_spi(card->host) && erase_timeout < 1000)
 		erase_timeout = 1000;
-	}
 
 	return erase_timeout;
 }
 
 static unsigned int mmc_sd_erase_timeout(struct mmc_card *card,
-        unsigned int arg,
-        unsigned int qty)
+					 unsigned int arg,
+					 unsigned int qty)
 {
 	unsigned int erase_timeout;
 
 	/* for DISCARD none of the below calculation applies.
 	 * the busy timeout is 250msec per discard command.
 	 */
-	if (arg == SD_DISCARD_ARG) {
+	if (arg == SD_DISCARD_ARG)
 		return SD_DISCARD_TIMEOUT_MS;
-	}
 
 	if (card->ssr.erase_timeout) {
 		/* Erase timeout specified in SD Status Register (SSR) */
 		erase_timeout = card->ssr.erase_timeout * qty +
-		                card->ssr.erase_offset;
+				card->ssr.erase_offset;
 	} else {
 		/*
 		 * Erase timeout not specified in SD Status Register (SSR) so
@@ -1663,26 +1582,24 @@ static unsigned int mmc_sd_erase_timeout(struct mmc_card *card,
 	}
 
 	/* Must not be less than 1 second */
-	if (erase_timeout < 1000) {
+	if (erase_timeout < 1000)
 		erase_timeout = 1000;
-	}
 
 	return erase_timeout;
 }
 
 static unsigned int mmc_erase_timeout(struct mmc_card *card,
-                                      unsigned int arg,
-                                      unsigned int qty)
+				      unsigned int arg,
+				      unsigned int qty)
 {
-	if (mmc_card_sd(card)) {
+	if (mmc_card_sd(card))
 		return mmc_sd_erase_timeout(card, arg, qty);
-	} else {
+	else
 		return mmc_mmc_erase_timeout(card, arg, qty);
-	}
 }
 
 static int mmc_do_erase(struct mmc_card *card, unsigned int from,
-                        unsigned int to, unsigned int arg)
+			unsigned int to, unsigned int arg)
 {
 	struct mmc_command cmd = {};
 	unsigned int qty = 0, busy_timeout = 0;
@@ -1709,23 +1626,22 @@ static int mmc_do_erase(struct mmc_card *card, unsigned int from,
 	 */
 	if (card->erase_shift)
 		qty += ((to >> card->erase_shift) -
-		        (from >> card->erase_shift)) + 1;
-	else if (mmc_card_sd(card)) {
+			(from >> card->erase_shift)) + 1;
+	else if (mmc_card_sd(card))
 		qty += to - from + 1;
-	} else
+	else
 		qty += ((to / card->erase_size) -
-		        (from / card->erase_size)) + 1;
+			(from / card->erase_size)) + 1;
 
 	if (!mmc_card_blockaddr(card)) {
 		from <<= 9;
 		to <<= 9;
 	}
 
-	if (mmc_card_sd(card)) {
+	if (mmc_card_sd(card))
 		cmd.opcode = SD_ERASE_WR_BLK_START;
-	} else {
+	else
 		cmd.opcode = MMC_ERASE_GROUP_START;
-	}
 	cmd.arg = from;
 	cmd.flags = MMC_RSP_SPI_R1 | MMC_RSP_R1 | MMC_CMD_AC;
 	err = mmc_wait_for_cmd(card->host, &cmd, 0);
@@ -1737,11 +1653,10 @@ static int mmc_do_erase(struct mmc_card *card, unsigned int from,
 	}
 
 	memset(&cmd, 0, sizeof(struct mmc_command));
-	if (mmc_card_sd(card)) {
+	if (mmc_card_sd(card))
 		cmd.opcode = SD_ERASE_WR_BLK_END;
-	} else {
+	else
 		cmd.opcode = MMC_ERASE_GROUP_END;
-	}
 	cmd.arg = to;
 	cmd.flags = MMC_RSP_SPI_R1 | MMC_RSP_R1 | MMC_CMD_AC;
 	err = mmc_wait_for_cmd(card->host, &cmd, 0);
@@ -1766,17 +1681,15 @@ static int mmc_do_erase(struct mmc_card *card, unsigned int from,
 		goto out;
 	}
 
-	if (mmc_host_is_spi(card->host)) {
+	if (mmc_host_is_spi(card->host))
 		goto out;
-	}
 
 	/*
 	 * In case of when R1B + MMC_CAP_WAIT_WHILE_BUSY is used, the polling
 	 * shall be avoided.
 	 */
-	if ((card->host->caps & MMC_CAP_WAIT_WHILE_BUSY) && use_r1b_resp) {
+	if ((card->host->caps & MMC_CAP_WAIT_WHILE_BUSY) && use_r1b_resp)
 		goto out;
-	}
 
 	/* Let's poll to find out when the erase operation completes. */
 	err = mmc_poll_for_busy(card, busy_timeout, false, MMC_BUSY_ERASE);
@@ -1787,9 +1700,9 @@ out:
 }
 
 static unsigned int mmc_align_erase_size(struct mmc_card *card,
-        unsigned int *from,
-        unsigned int *to,
-        unsigned int nr)
+					 unsigned int *from,
+					 unsigned int *to,
+					 unsigned int nr)
 {
 	unsigned int from_new = *from, nr_new = nr, rem;
 
@@ -1803,11 +1716,10 @@ static unsigned int mmc_align_erase_size(struct mmc_card *card,
 		from_new = round_up(temp, card->erase_size);
 		rem = from_new - temp;
 
-		if (nr_new > rem) {
+		if (nr_new > rem)
 			nr_new -= rem;
-		} else {
+		else
 			return 0;
-		}
 
 		nr_new = round_down(nr_new, card->erase_size);
 	} else {
@@ -1815,22 +1727,19 @@ static unsigned int mmc_align_erase_size(struct mmc_card *card,
 		if (rem) {
 			rem = card->erase_size - rem;
 			from_new += rem;
-			if (nr_new > rem) {
+			if (nr_new > rem)
 				nr_new -= rem;
-			} else {
+			else
 				return 0;
-			}
 		}
 
 		rem = nr_new % card->erase_size;
-		if (rem) {
+		if (rem)
 			nr_new -= rem;
-		}
 	}
 
-	if (nr_new == 0) {
+	if (nr_new == 0)
 		return 0;
-	}
 
 	*to = from_new + nr_new;
 	*from = from_new;
@@ -1848,50 +1757,41 @@ static unsigned int mmc_align_erase_size(struct mmc_card *card,
  * Caller must claim host before calling this function.
  */
 int mmc_erase(struct mmc_card *card, unsigned int from, unsigned int nr,
-              unsigned int arg)
+	      unsigned int arg)
 {
 	unsigned int rem, to = from + nr;
 	int err;
 
-	if (!(card->csd.cmdclass & CCC_ERASE)) {
+	if (!(card->csd.cmdclass & CCC_ERASE))
 		return -EOPNOTSUPP;
-	}
 
-	if (!card->erase_size) {
+	if (!card->erase_size)
 		return -EOPNOTSUPP;
-	}
 
-	if (mmc_card_sd(card) && arg != SD_ERASE_ARG && arg != SD_DISCARD_ARG) {
+	if (mmc_card_sd(card) && arg != SD_ERASE_ARG && arg != SD_DISCARD_ARG)
 		return -EOPNOTSUPP;
-	}
 
 	if (mmc_card_mmc(card) && (arg & MMC_SECURE_ARGS) &&
-	    !(card->ext_csd.sec_feature_support & EXT_CSD_SEC_ER_EN)) {
+	    !(card->ext_csd.sec_feature_support & EXT_CSD_SEC_ER_EN))
 		return -EOPNOTSUPP;
-	}
 
 	if (mmc_card_mmc(card) && is_trim_arg(arg) &&
-	    !(card->ext_csd.sec_feature_support & EXT_CSD_SEC_GB_CL_EN)) {
+	    !(card->ext_csd.sec_feature_support & EXT_CSD_SEC_GB_CL_EN))
 		return -EOPNOTSUPP;
-	}
 
 	if (arg == MMC_SECURE_ERASE_ARG) {
-		if (from % card->erase_size || nr % card->erase_size) {
+		if (from % card->erase_size || nr % card->erase_size)
 			return -EINVAL;
-		}
 	}
 
-	if (arg == MMC_ERASE_ARG) {
+	if (arg == MMC_ERASE_ARG)
 		nr = mmc_align_erase_size(card, &from, &to, nr);
-	}
 
-	if (nr == 0) {
+	if (nr == 0)
 		return 0;
-	}
 
-	if (to <= from) {
+	if (to <= from)
 		return -EINVAL;
-	}
 
 	/* 'from' and 'to' are inclusive */
 	to -= 1;
@@ -1908,9 +1808,8 @@ int mmc_erase(struct mmc_card *card, unsigned int from, unsigned int nr,
 	if ((arg & MMC_TRIM_OR_DISCARD_ARGS) && card->eg_boundary && nr > rem) {
 		err = mmc_do_erase(card, from, from + rem - 1, arg);
 		from += rem;
-		if ((err) || (to <= from)) {
+		if ((err) || (to <= from))
 			return err;
-		}
 	}
 
 	return mmc_do_erase(card, from, to, arg);
@@ -1919,9 +1818,8 @@ EXPORT_SYMBOL(mmc_erase);
 
 int mmc_can_erase(struct mmc_card *card)
 {
-	if (card->csd.cmdclass & CCC_ERASE && card->erase_size) {
+	if (card->csd.cmdclass & CCC_ERASE && card->erase_size)
 		return 1;
-	}
 	return 0;
 }
 EXPORT_SYMBOL(mmc_can_erase);
@@ -1929,9 +1827,8 @@ EXPORT_SYMBOL(mmc_can_erase);
 int mmc_can_trim(struct mmc_card *card)
 {
 	if ((card->ext_csd.sec_feature_support & EXT_CSD_SEC_GB_CL_EN) &&
-	    (!(card->quirks & MMC_QUIRK_TRIM_BROKEN))) {
+	    (!(card->quirks & MMC_QUIRK_TRIM_BROKEN)))
 		return 1;
-	}
 	return 0;
 }
 EXPORT_SYMBOL(mmc_can_trim);
@@ -1942,55 +1839,49 @@ int mmc_can_discard(struct mmc_card *card)
 	 * As there's no way to detect the discard support bit at v4.5
 	 * use the s/w feature support filed.
 	 */
-	if (card->ext_csd.feature_support & MMC_DISCARD_FEATURE) {
+	if (card->ext_csd.feature_support & MMC_DISCARD_FEATURE)
 		return 1;
-	}
 	return 0;
 }
 EXPORT_SYMBOL(mmc_can_discard);
 
 int mmc_can_sanitize(struct mmc_card *card)
 {
-	if (!mmc_can_trim(card) && !mmc_can_erase(card)) {
+	if (!mmc_can_trim(card) && !mmc_can_erase(card))
 		return 0;
-	}
-	if (card->ext_csd.sec_feature_support & EXT_CSD_SEC_SANITIZE) {
+	if (card->ext_csd.sec_feature_support & EXT_CSD_SEC_SANITIZE)
 		return 1;
-	}
 	return 0;
 }
 
 int mmc_can_secure_erase_trim(struct mmc_card *card)
 {
 	if ((card->ext_csd.sec_feature_support & EXT_CSD_SEC_ER_EN) &&
-	    !(card->quirks & MMC_QUIRK_SEC_ERASE_TRIM_BROKEN)) {
+	    !(card->quirks & MMC_QUIRK_SEC_ERASE_TRIM_BROKEN))
 		return 1;
-	}
 	return 0;
 }
 EXPORT_SYMBOL(mmc_can_secure_erase_trim);
 
 int mmc_erase_group_aligned(struct mmc_card *card, unsigned int from,
-                            unsigned int nr)
+			    unsigned int nr)
 {
-	if (!card->erase_size) {
+	if (!card->erase_size)
 		return 0;
-	}
-	if (from % card->erase_size || nr % card->erase_size) {
+	if (from % card->erase_size || nr % card->erase_size)
 		return 0;
-	}
 	return 1;
 }
 EXPORT_SYMBOL(mmc_erase_group_aligned);
 
 static unsigned int mmc_do_calc_max_discard(struct mmc_card *card,
-        unsigned int arg)
+					    unsigned int arg)
 {
 	struct mmc_host *host = card->host;
 	unsigned int max_discard, x, y, qty = 0, max_qty, min_qty, timeout;
 	unsigned int last_timeout = 0;
 	unsigned int max_busy_timeout = host->max_busy_timeout ?
-	                                host->max_busy_timeout : MMC_ERASE_TIMEOUT_MS;
+			host->max_busy_timeout : MMC_ERASE_TIMEOUT_MS;
 
 	if (card->erase_shift) {
 		max_qty = UINT_MAX >> card->erase_shift;
@@ -2021,22 +1912,19 @@ static unsigned int mmc_do_calc_max_discard(struct mmc_card *card,
 		for (x = 1; x && x <= max_qty && max_qty - x >= qty; x <<= 1) {
 			timeout = mmc_erase_timeout(card, arg, qty + x);
 
-			if (qty + x > min_qty && timeout > max_busy_timeout) {
+			if (qty + x > min_qty && timeout > max_busy_timeout)
 				break;
-			}
 
-			if (timeout < last_timeout) {
+			if (timeout < last_timeout)
 				break;
-			}
 			last_timeout = timeout;
 			y = x;
 		}
 		qty += y;
 	} while (y);
 
-	if (!qty) {
+	if (!qty)
 		return 0;
-	}
 
 	/*
 	 * When specifying a sector range to trim, chances are we might cross
@@ -2048,20 +1936,18 @@ static unsigned int mmc_do_calc_max_discard(struct mmc_card *card,
 	 * In all other cases we can just decrement qty and pretend that we
 	 * always touch (qty + 1) erase-groups as a simple optimization.
 	 */
-	if (qty == 1) {
+	if (qty == 1)
 		card->eg_boundary = 1;
-	} else {
+	else
 		qty--;
-	}
 
 	/* Convert qty to sectors */
-	if (card->erase_shift) {
+	if (card->erase_shift)
 		max_discard = qty << card->erase_shift;
-	} else if (mmc_card_sd(card)) {
+	else if (mmc_card_sd(card))
 		max_discard = qty + 1;
-	} else {
+	else
 		max_discard = qty * card->erase_size;
-	}
 
 	return max_discard;
 }
@@ -2076,22 +1962,20 @@ unsigned int mmc_calc_max_discard(struct mmc_card *card)
 	 * frequence which can change.  In that case, the best choice is
 	 * just the preferred erase size.
 	 */
-	if (mmc_card_mmc(card) && !(card->ext_csd.erase_group_def & 1)) {
+	if (mmc_card_mmc(card) && !(card->ext_csd.erase_group_def & 1))
 		return card->pref_erase;
-	}
 
 	max_discard = mmc_do_calc_max_discard(card, MMC_ERASE_ARG);
 	if (mmc_can_trim(card)) {
 		max_trim = mmc_do_calc_max_discard(card, MMC_TRIM_ARG);
-		if (max_trim < max_discard || max_discard == 0) {
+		if (max_trim < max_discard || max_discard == 0)
 			max_discard = max_trim;
-		}
 	} else if (max_discard < card->erase_size) {
 		max_discard = 0;
 	}
 	pr_debug("%s: calculated max. discard sectors %u for timeout %u ms\n",
-	         mmc_hostname(host), max_discard, host->max_busy_timeout ?
-	         host->max_busy_timeout : MMC_ERASE_TIMEOUT_MS);
+		mmc_hostname(host), max_discard, host->max_busy_timeout ?
+		host->max_busy_timeout : MMC_ERASE_TIMEOUT_MS);
 	return max_discard;
 }
 EXPORT_SYMBOL(mmc_calc_max_discard);
@@ -2107,9 +1991,8 @@ int mmc_set_blocklen(struct mmc_card *card, unsigned int blocklen)
 	struct mmc_command cmd = {};
 
 	if (mmc_card_blockaddr(card) || mmc_card_ddr52(card) ||
-	    mmc_card_hs400(card) || mmc_card_hs400es(card)) {
+	    mmc_card_hs400(card) || mmc_card_hs400es(card))
 		return 0;
-	}
 
 	cmd.opcode = MMC_SET_BLOCKLEN;
 	cmd.arg = blocklen;
@@ -2122,9 +2005,8 @@ static void mmc_hw_reset_for_init(struct mmc_host *host)
 {
 	mmc_pwrseq_reset(host);
 
-	if (!(host->caps & MMC_CAP_HW_RESET) || !host->ops->card_hw_reset) {
+	if (!(host->caps & MMC_CAP_HW_RESET) || !host->ops->card_hw_reset)
 		return;
-	}
 	host->ops->card_hw_reset(host);
 }
 
@@ -2146,7 +2028,7 @@ int mmc_hw_reset(struct mmc_card *card)
 	ret = host->bus_ops->hw_reset(host);
 	if (ret < 0)
 		pr_warn("%s: tried to HW reset card, got error %d\n",
-		        mmc_hostname(host), ret);
+			mmc_hostname(host), ret);
 
 	return ret;
 }
@@ -2157,14 +2039,13 @@ int mmc_sw_reset(struct mmc_card *card)
 	struct mmc_host *host = card->host;
 	int ret;
 
-	if (!host->bus_ops->sw_reset) {
+	if (!host->bus_ops->sw_reset)
 		return -EOPNOTSUPP;
-	}
 
 	ret = host->bus_ops->sw_reset(host);
 	if (ret)
 		pr_warn("%s: tried to SW reset card, got error %d\n",
-		        mmc_hostname(host), ret);
+			mmc_hostname(host), ret);
 
 	return ret;
 }
@@ -2175,7 +2056,7 @@ static int mmc_rescan_try_freq(struct mmc_host *host, unsigned freq)
 	host->f_init = freq;
 
 	pr_debug("%s: %s: trying to init card at %u Hz\n",
-	         mmc_hostname(host), __func__, host->f_init);
+		mmc_hostname(host), __func__, host->f_init);
 
 	mmc_power_up(host, host->ocr_avail);
 
@@ -2191,36 +2072,30 @@ static int mmc_rescan_try_freq(struct mmc_host *host, unsigned freq)
 	 * should be ignored by SD/eMMC cards.
 	 * Skip it if we already know that we do not support SDIO commands
 	 */
-	if (!(host->caps2 & MMC_CAP2_NO_SDIO)) {
+	if (!(host->caps2 & MMC_CAP2_NO_SDIO))
 		sdio_reset(host);
-	}
 
 	mmc_go_idle(host);
 
 	if (!(host->caps2 & MMC_CAP2_NO_SD)) {
-		if (mmc_send_if_cond_pcie(host, host->ocr_avail)) {
+		if (mmc_send_if_cond_pcie(host, host->ocr_avail))
 			goto out;
-		}
-		if (mmc_card_sd_express(host)) {
+		if (mmc_card_sd_express(host))
 			return 0;
-		}
 	}
 
 	/* Order's important: probe SDIO, then SD, then MMC */
 	if (!(host->caps2 & MMC_CAP2_NO_SDIO))
-		if (!mmc_attach_sdio(host)) {
+		if (!mmc_attach_sdio(host))
 			return 0;
-		}
 
 	if (!(host->caps2 & MMC_CAP2_NO_SD))
-		if (!mmc_attach_sd(host)) {
+		if (!mmc_attach_sd(host))
 			return 0;
-		}
 
 	if (!(host->caps2 & MMC_CAP2_NO_MMC))
-		if (!mmc_attach_mmc(host)) {
+		if (!mmc_attach_mmc(host))
 			return 0;
-		}
 
 out:
 	mmc_power_off(host);
@@ -2231,9 +2106,8 @@ int _mmc_detect_card_removed(struct mmc_host *host)
 {
 	int ret;
 
-	if (!host->card || mmc_card_removed(host->card)) {
+	if (!host->card || mmc_card_removed(host->card))
 		return 1;
-	}
 
 	ret = host->bus_ops->alive(host);
 
@@ -2264,22 +2138,19 @@ int mmc_detect_card_removed(struct mmc_host *host)
 
 	WARN_ON(!host->claimed);
 
-	if (!card) {
+	if (!card)
 		return 1;
-	}
 
-	if (!mmc_card_is_removable(host)) {
+	if (!mmc_card_is_removable(host))
 		return 0;
-	}
 
 	ret = mmc_card_removed(card);
 	/*
 	 * The card will be considered unchanged unless we have been asked to
 	 * detect a change or host requires polling to provide card detection.
 	 */
-	if (!host->detect_change && !(host->caps & MMC_CAP_NEEDS_POLL)) {
+	if (!host->detect_change && !(host->caps & MMC_CAP_NEEDS_POLL))
 		return ret;
-	}
 
 	host->detect_change = 0;
 	if (!ret) {
@@ -2302,17 +2173,15 @@ int mmc_card_alternative_gpt_sector(struct mmc_card *card, sector_t *gpt_sector)
 {
 	unsigned int boot_sectors_num;
 
-	if ((!(card->host->caps2 & MMC_CAP2_ALT_GPT_TEGRA))) {
+	if ((!(card->host->caps2 & MMC_CAP2_ALT_GPT_TEGRA)))
 		return -EOPNOTSUPP;
-	}
 
 	/* filter out unrelated cards */
 	if (card->ext_csd.rev < 3 ||
 	    !mmc_card_mmc(card) ||
 	    !mmc_card_is_blockaddr(card) ||
-	    mmc_card_is_removable(card->host)) {
+	     mmc_card_is_removable(card->host))
 		return -ENOENT;
-	}
 
 	/*
 	 * eMMC storage has two special boot partitions in addition to the
@@ -2321,12 +2190,12 @@ int mmc_card_alternative_gpt_sector(struct mmc_card *card, sector_t *gpt_sector)
 	 * by the size of boot partitions.  In accordance with the eMMC
 	 * specification, the boot partition size is calculated as follows:
 	 *
-	 *  boot partition size = 128K byte x BOOT_SIZE_MULT
+	 *	boot partition size = 128K byte x BOOT_SIZE_MULT
 	 *
 	 * Calculate number of sectors occupied by the both boot partitions.
 	 */
 	boot_sectors_num = card->ext_csd.raw_boot_mult * SZ_128K /
-	                   SZ_512 * MMC_NUM_BOOT_PARTITION;
+			   SZ_512 * MMC_NUM_BOOT_PARTITION;
 
 	/* Defined by NVIDIA and used by Android devices. */
 	*gpt_sector = card->ext_csd.sectors - boot_sectors_num - 1;
@@ -2338,17 +2207,15 @@ EXPORT_SYMBOL(mmc_card_alternative_gpt_sector);
 void mmc_rescan(struct work_struct *work)
 {
 	struct mmc_host *host =
-	    container_of(work, struct mmc_host, detect.work);
+		container_of(work, struct mmc_host, detect.work);
 	int i;
 
-	if (host->rescan_disable) {
+	if (host->rescan_disable)
 		return;
-	}
 
 	/* If there is a non-removable card registered, only scan once */
-	if (!mmc_card_is_removable(host) && host->rescan_entered) {
+	if (!mmc_card_is_removable(host) && host->rescan_entered)
 		return;
-	}
 	//host->rescan_entered = 1; /*To support wifi rescan.*/
 
 	if (host->trigger_card_event && host->ops->card_event) {
@@ -2359,20 +2226,18 @@ void mmc_rescan(struct work_struct *work)
 	}
 
 	/* Verify a registered card to be functional, else remove it. */
-	if (host->bus_ops && mmc_card_is_removable(host)) {
+	if (host->bus_ops && mmc_card_is_removable(host))
 		host->bus_ops->detect(host);
-	}
 
 	host->detect_change = 0;
 
 	/* if there still is a card present, stop here */
-	if (host->bus_ops != NULL) {
+	if (host->bus_ops != NULL)
 		goto out;
-	}
 
 	mmc_claim_host(host);
 	if (mmc_card_is_removable(host) && host->ops->get_cd &&
-	    host->ops->get_cd(host) == 0) {
+			host->ops->get_cd(host) == 0) {
 		mmc_power_off(host);
 		mmc_release_host(host);
 		goto out;
@@ -2387,23 +2252,20 @@ void mmc_rescan(struct work_struct *work)
 	for (i = 0; i < ARRAY_SIZE(freqs); i++) {
 		unsigned int freq = freqs[i];
 		if (freq > host->f_max) {
-			if (i + 1 < ARRAY_SIZE(freqs)) {
+			if (i + 1 < ARRAY_SIZE(freqs))
 				continue;
-			}
 			freq = host->f_max;
 		}
-		if (!mmc_rescan_try_freq(host, max(freq, host->f_min))) {
+		if (!mmc_rescan_try_freq(host, max(freq, host->f_min)))
 			break;
-		}
-		if (freqs[i] <= host->f_min) {
+		if (freqs[i] <= host->f_min)
 			break;
-		}
 	}
 
 	/* A non-removable card should have been detected by now. */
 	if (!mmc_card_is_removable(host) && !host->bus_ops)
 		pr_info("%s: Failed to initialize a non-removable card",
-		        mmc_hostname(host));
+			mmc_hostname(host));
 
 	/*
 	 * Ignore the command timeout errors observed during
@@ -2412,10 +2274,9 @@ void mmc_rescan(struct work_struct *work)
 	host->err_stats[MMC_ERR_CMD_TIMEOUT] = 0;
 	mmc_release_host(host);
 
-out:
-	if (host->caps & MMC_CAP_NEEDS_POLL) {
+ out:
+	if (host->caps & MMC_CAP_NEEDS_POLL)
 		mmc_schedule_delayed_work(&host->detect, HZ);
-	}
 }
 
 void mmc_start_host(struct mmc_host *host)
@@ -2435,6 +2296,9 @@ void mmc_start_host(struct mmc_host *host)
 
 void __mmc_stop_host(struct mmc_host *host)
 {
+	if (host->rescan_disable)
+		return;
+
 	if (host->slot.cd_irq >= 0) {
 		mmc_gpio_set_cd_wake(host, false);
 		disable_irq(host->slot.cd_irq);
@@ -2471,19 +2335,16 @@ static int __init mmc_init(void)
 	int ret;
 
 	ret = mmc_register_bus();
-	if (ret) {
+	if (ret)
 		return ret;
-	}
 
 	ret = mmc_register_host_class();
-	if (ret) {
+	if (ret)
 		goto unregister_bus;
-	}
 
 	ret = sdio_register_bus();
-	if (ret) {
+	if (ret)
 		goto unregister_host_class;
-	}
 
 	return 0;
 

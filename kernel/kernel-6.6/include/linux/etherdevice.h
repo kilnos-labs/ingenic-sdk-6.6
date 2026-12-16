@@ -1,18 +1,18 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /*
- * INET     An implementation of the TCP/IP protocol suite for the LINUX
- *      operating system.  NET  is implemented using the  BSD Socket
- *      interface as the means of communication with the user level.
+ * INET		An implementation of the TCP/IP protocol suite for the LINUX
+ *		operating system.  NET  is implemented using the  BSD Socket
+ *		interface as the means of communication with the user level.
  *
- *      Definitions for the Ethernet handlers.
+ *		Definitions for the Ethernet handlers.
  *
- * Version: @(#)eth.h   1.0.4   05/13/93
+ * Version:	@(#)eth.h	1.0.4	05/13/93
  *
- * Authors: Ross Biro
- *      Fred N. van Kempen, <waltje@uWalt.NL.Mugnet.ORG>
+ * Authors:	Ross Biro
+ *		Fred N. van Kempen, <waltje@uWalt.NL.Mugnet.ORG>
  *
- *      Relocated to include/linux where it belongs by Alan Cox
- *                          <gw4pts@gw4pts.ampr.org>
+ *		Relocated to include/linux where it belongs by Alan Cox
+ *							<gw4pts@gw4pts.ampr.org>
  */
 #ifndef _LINUX_ETHERDEVICE_H
 #define _LINUX_ETHERDEVICE_H
@@ -38,15 +38,44 @@ int fwnode_get_mac_address(struct fwnode_handle *fwnode, char *addr);
 
 u32 eth_get_headlen(const struct net_device *dev, const void *data, u32 len);
 __be16 eth_type_trans(struct sk_buff *skb, struct net_device *dev);
+
+/**
+ * eth_type_trans_careful - eth_type_trans() for skbs coming from the stack
+ * @skb: buffer, possibly with less than ETH_HLEN bytes in its linear area
+ * @dev: receiving network device
+ *
+ * eth_type_trans() expects ETH_HLEN bytes in skb->head, which NIC drivers
+ * provide. Devices looping skbs from their transmit path back to the
+ * receive path (loopback, OVS internal ports) get skbs built by the stack,
+ * whose link-layer header might have been popped by tc or OVS actions.
+ *
+ * Sets skb->protocol on success.
+ *
+ * Return: SKB_NOT_DROPPED_YET on success, or a drop reason. In the latter
+ * case, the caller must free @skb.
+ */
+static inline enum skb_drop_reason
+eth_type_trans_careful(struct sk_buff *skb, struct net_device *dev)
+{
+	enum skb_drop_reason reason = pskb_may_pull_reason(skb, ETH_HLEN);
+
+	if (unlikely(reason))
+		return reason;
+
+	skb->protocol = eth_type_trans(skb, dev);
+	return SKB_NOT_DROPPED_YET;
+}
+
 extern const struct header_ops eth_header_ops;
 
 int eth_header(struct sk_buff *skb, struct net_device *dev, unsigned short type,
-               const void *daddr, const void *saddr, unsigned len);
-int eth_header_parse(const struct sk_buff *skb, unsigned char *haddr);
+	       const void *daddr, const void *saddr, unsigned len);
+int eth_header_parse(const struct sk_buff *skb, const struct net_device *dev,
+		     unsigned char *haddr);
 int eth_header_cache(const struct neighbour *neigh, struct hh_cache *hh,
-                     __be16 type);
+		     __be16 type);
 void eth_header_cache_update(struct hh_cache *hh, const struct net_device *dev,
-                             const unsigned char *haddr);
+			     const unsigned char *haddr);
 __be16 eth_header_parse_protocol(const struct sk_buff *skb);
 int eth_prepare_mac_addr_change(struct net_device *dev, void *p);
 void eth_commit_mac_addr_change(struct net_device *dev, void *p);
@@ -54,13 +83,13 @@ int eth_mac_addr(struct net_device *dev, void *p);
 int eth_validate_addr(struct net_device *dev);
 
 struct net_device *alloc_etherdev_mqs(int sizeof_priv, unsigned int txqs,
-                                      unsigned int rxqs);
+					    unsigned int rxqs);
 #define alloc_etherdev(sizeof_priv) alloc_etherdev_mq(sizeof_priv, 1)
 #define alloc_etherdev_mq(sizeof_priv, count) alloc_etherdev_mqs(sizeof_priv, count, count)
 
 struct net_device *devm_alloc_etherdev_mqs(struct device *dev, int sizeof_priv,
-        unsigned int txqs,
-        unsigned int rxqs);
+					   unsigned int txqs,
+					   unsigned int rxqs);
 #define devm_alloc_etherdev(dev, sizeof_priv) devm_alloc_etherdev_mqs(dev, sizeof_priv, 1, 1)
 
 struct sk_buff *eth_gro_receive(struct list_head *head, struct sk_buff *skb);
@@ -88,7 +117,7 @@ static inline bool is_link_local_ether_addr(const u8 *addr)
 
 #if defined(CONFIG_HAVE_EFFICIENT_UNALIGNED_ACCESS)
 	return (((*(const u32 *)addr) ^ (*(const u32 *)b)) |
-	        (__force int)((a[2] ^ b[2]) & m)) == 0;
+		(__force int)((a[2] ^ b[2]) & m)) == 0;
 #else
 	return ((a[0] ^ b[0]) | (a[1] ^ b[1]) | ((a[2] ^ b[2]) & m)) == 0;
 #endif
@@ -108,8 +137,8 @@ static inline bool is_zero_ether_addr(const u8 *addr)
 	return ((*(const u32 *)addr) | (*(const u16 *)(addr + 4))) == 0;
 #else
 	return (*(const u16 *)(addr + 0) |
-	        *(const u16 *)(addr + 2) |
-	        *(const u16 *)(addr + 4)) == 0;
+		*(const u16 *)(addr + 2) |
+		*(const u16 *)(addr + 4)) == 0;
 #endif
 }
 
@@ -169,8 +198,8 @@ static inline bool is_local_ether_addr(const u8 *addr)
 static inline bool is_broadcast_ether_addr(const u8 *addr)
 {
 	return (*(const u16 *)(addr + 0) &
-	        *(const u16 *)(addr + 2) &
-	        *(const u16 *)(addr + 4)) == 0xffff;
+		*(const u16 *)(addr + 2) &
+		*(const u16 *)(addr + 4)) == 0xffff;
 }
 
 /**
@@ -230,8 +259,8 @@ static inline bool eth_proto_is_802_3(__be16 proto)
 static inline void eth_random_addr(u8 *addr)
 {
 	get_random_bytes(addr, ETH_ALEN);
-	addr[0] &= 0xfe;    /* clear multicast bit */
-	addr[0] |= 0x02;    /* set local assignment bit (IEEE802) */
+	addr[0] &= 0xfe;	/* clear multicast bit */
+	addr[0] |= 0x02;	/* set local assignment bit (IEEE802) */
 }
 
 #define random_ether_addr(addr) eth_random_addr(addr)
@@ -330,7 +359,7 @@ static inline void eth_hw_addr_set(struct net_device *dev, const u8 *addr)
  * the address attributes (addr_assign_type).
  */
 static inline void eth_hw_addr_inherit(struct net_device *dst,
-                                       struct net_device *src)
+				       struct net_device *src)
 {
 	dst->addr_assign_type = src->addr_assign_type;
 	eth_hw_addr_set(dst, src->dev_addr);
@@ -349,7 +378,7 @@ static inline bool ether_addr_equal(const u8 *addr1, const u8 *addr2)
 {
 #if defined(CONFIG_HAVE_EFFICIENT_UNALIGNED_ACCESS)
 	u32 fold = ((*(const u32 *)addr1) ^ (*(const u32 *)addr2)) |
-	           ((*(const u16 *)(addr1 + 4)) ^ (*(const u16 *)(addr2 + 4)));
+		   ((*(const u16 *)(addr1 + 4)) ^ (*(const u16 *)(addr2 + 4)));
 
 	return fold == 0;
 #else
@@ -418,14 +447,13 @@ static inline bool ether_addr_equal_unaligned(const u8 *addr1, const u8 *addr2)
  * Using a mask with all bits set is a slower ether_addr_equal.
  */
 static inline bool ether_addr_equal_masked(const u8 *addr1, const u8 *addr2,
-        const u8 *mask)
+					   const u8 *mask)
 {
 	int i;
 
 	for (i = 0; i < ETH_ALEN; i++) {
-		if ((addr1[i] ^ addr2[i]) & mask[i]) {
+		if ((addr1[i] ^ addr2[i]) & mask[i])
 			return false;
-		}
 	}
 
 	return true;
@@ -450,7 +478,7 @@ static inline bool ether_addr_is_ipv6_mcast(const u8 *addr)
 static inline bool ether_addr_is_ip_mcast(const u8 *addr)
 {
 	return ether_addr_is_ipv4_mcast(addr) ||
-	       ether_addr_is_ipv6_mcast(addr);
+		ether_addr_is_ipv6_mcast(addr);
 }
 
 /**
@@ -464,9 +492,8 @@ static inline u64 ether_addr_to_u64(const u8 *addr)
 	u64 u = 0;
 	int i;
 
-	for (i = 0; i < ETH_ALEN; i++) {
+	for (i = 0; i < ETH_ALEN; i++)
 		u = u << 8 | addr[i];
-	}
 
 	return u;
 }
@@ -537,7 +564,7 @@ static inline void eth_addr_add(u8 *addr, long offset)
  * the right padding.
  */
 static inline bool is_etherdev_addr(const struct net_device *dev,
-                                    const u8 addr[6 + 2])
+				    const u8 addr[6 + 2])
 {
 	struct netdev_hw_addr *ha;
 	bool res = false;
@@ -545,14 +572,13 @@ static inline bool is_etherdev_addr(const struct net_device *dev,
 	rcu_read_lock();
 	for_each_dev_addr(dev, ha) {
 		res = ether_addr_equal_64bits(addr, ha->addr);
-		if (res) {
+		if (res)
 			break;
-		}
 	}
 	rcu_read_unlock();
 	return res;
 }
-#endif  /* __KERNEL__ */
+#endif	/* __KERNEL__ */
 
 /**
  * compare_ether_header - Compare two Ethernet headers
@@ -586,7 +612,7 @@ static inline unsigned long compare_ether_header(const void *a, const void *b)
 	u32 *a32 = (u32 *)((u8 *)a + 2);
 	u32 *b32 = (u32 *)((u8 *)b + 2);
 
-	return (*(u16 *)a ^ * (u16 *)b) | (a32[0] ^ b32[0]) |
+	return (*(u16 *)a ^ *(u16 *)b) | (a32[0] ^ b32[0]) |
 	       (a32[1] ^ b32[1]) | (a32[2] ^ b32[2]);
 #endif
 }
@@ -602,7 +628,7 @@ static inline unsigned long compare_ether_header(const void *a, const void *b)
  * addresses for all their ports. addr_assign_type is not changed.
  */
 static inline void eth_hw_addr_gen(struct net_device *dev, const u8 *base_addr,
-                                   unsigned int id)
+				   unsigned int id)
 {
 	u64 u = ether_addr_to_u64(base_addr);
 	u8 addr[ETH_ALEN];
@@ -610,6 +636,31 @@ static inline void eth_hw_addr_gen(struct net_device *dev, const u8 *base_addr,
 	u += id;
 	u64_to_ether_addr(u, addr);
 	eth_hw_addr_set(dev, addr);
+}
+
+/**
+ * eth_skb_pkt_type - Assign packet type if destination address does not match
+ * @skb: Assigned a packet type if address does not match @dev address
+ * @dev: Network device used to compare packet address against
+ *
+ * If the destination MAC address of the packet does not match the network
+ * device address, assign an appropriate packet type.
+ */
+static inline void eth_skb_pkt_type(struct sk_buff *skb,
+				    const struct net_device *dev)
+{
+	const struct ethhdr *eth = eth_hdr(skb);
+
+	if (unlikely(!ether_addr_equal_64bits(eth->h_dest, dev->dev_addr))) {
+		if (unlikely(is_multicast_ether_addr_64bits(eth->h_dest))) {
+			if (ether_addr_equal_64bits(eth->h_dest, dev->broadcast))
+				skb->pkt_type = PACKET_BROADCAST;
+			else
+				skb->pkt_type = PACKET_MULTICAST;
+		} else {
+			skb->pkt_type = PACKET_OTHERHOST;
+		}
+	}
 }
 
 /**
@@ -624,4 +675,4 @@ static inline int eth_skb_pad(struct sk_buff *skb)
 	return skb_put_padto(skb, ETH_ZLEN);
 }
 
-#endif  /* _LINUX_ETHERDEVICE_H */
+#endif	/* _LINUX_ETHERDEVICE_H */

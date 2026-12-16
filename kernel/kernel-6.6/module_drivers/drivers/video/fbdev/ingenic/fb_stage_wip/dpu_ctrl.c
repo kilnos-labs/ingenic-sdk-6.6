@@ -2020,6 +2020,8 @@ static int dpu_comp_layerdesc_setup_layer(struct dpu_ctrl *dctrl, struct ingenic
 		lay_cfg->src_crop_h = lay_cfg->source_h;
 	}
 
+#undef MIN
+#undef MAX
 #define MIN(a,b) ((a) > (b)? (b):(a))
 #define MAX(a,b) ((a) > (b)? (a):(b))
 	/* If crop != scale , enable scale. Ensure:

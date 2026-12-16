@@ -32,22 +32,21 @@
 
 /**
  * struct virtproc_info - virtual remote processor state
- * @vdev:   the virtio device
- * @rvq:    rx virtqueue
- * @svq:    tx virtqueue
- * @rbufs:  kernel address of rx buffers
- * @sbufs:  kernel address of tx buffers
- * @num_bufs:   total number of buffers for rx and tx
+ * @vdev:	the virtio device
+ * @rvq:	rx virtqueue
+ * @svq:	tx virtqueue
+ * @rbufs:	kernel address of rx buffers
+ * @sbufs:	kernel address of tx buffers
+ * @num_bufs:	total number of buffers for rx and tx
  * @buf_size:   size of one rx or tx buffer
- * @last_sbuf:  index of last tx buffer used
- * @bufs_dma:   dma base addr of the buffers
- * @tx_lock:    protects svq, sbufs and sleepers, to allow concurrent senders.
- *      sending a message might require waking up a dozing remote
- *      processor, which involves sleeping, hence the mutex.
- * @endpoints:  idr of local endpoints, allows fast retrieval
+ * @last_sbuf:	index of last tx buffer used
+ * @bufs_dma:	dma base addr of the buffers
+ * @tx_lock:	protects svq and sbufs, to allow concurrent senders.
+ *		sending a message might require waking up a dozing remote
+ *		processor, which involves sleeping, hence the mutex.
+ * @endpoints:	idr of local endpoints, allows fast retrieval
  * @endpoints_lock: lock of the endpoints set
- * @sendq:  wait queue of sending contexts waiting for a tx buffers
- * @sleepers:   number of senders that are waiting for a tx buffer
+ * @sendq:	wait queue of sending contexts waiting for a tx buffers
  *
  * This structure stores the rpmsg state of a given virtio remote processor
  * device (there might be several virtio proc devices for each physical
@@ -65,11 +64,10 @@ struct virtproc_info {
 	struct idr endpoints;
 	struct mutex endpoints_lock;
 	wait_queue_head_t sendq;
-	atomic_t sleepers;
 };
 
 /* The feature bitmap for virtio rpmsg */
-#define VIRTIO_RPMSG_F_NS   0 /* RP supports name service notifications */
+#define VIRTIO_RPMSG_F_NS	0 /* RP supports name service notifications */
 
 /**
  * struct rpmsg_hdr - common header for all rpmsg messages
@@ -127,39 +125,36 @@ struct virtio_rpmsg_channel {
  * can change this without changing anything in the firmware of the remote
  * processor.
  */
-#define MAX_RPMSG_NUM_BUFS  (512)
-#define MAX_RPMSG_BUF_SIZE  (512)
+#define MAX_RPMSG_NUM_BUFS	(512)
+#define MAX_RPMSG_BUF_SIZE	(512)
 
 /*
  * Local addresses are dynamically allocated on-demand.
  * We do not dynamically assign addresses from the low 1024 range,
  * in order to reserve that address range for predefined services.
  */
-#define RPMSG_RESERVED_ADDRESSES    (1024)
+#define RPMSG_RESERVED_ADDRESSES	(1024)
 
 static void virtio_rpmsg_destroy_ept(struct rpmsg_endpoint *ept);
 static int virtio_rpmsg_send(struct rpmsg_endpoint *ept, void *data, int len);
 static int virtio_rpmsg_sendto(struct rpmsg_endpoint *ept, void *data, int len,
-                               u32 dst);
-static int virtio_rpmsg_send_offchannel(struct rpmsg_endpoint *ept, u32 src,
-                                        u32 dst, void *data, int len);
+			       u32 dst);
 static int virtio_rpmsg_trysend(struct rpmsg_endpoint *ept, void *data, int len);
 static int virtio_rpmsg_trysendto(struct rpmsg_endpoint *ept, void *data,
-                                  int len, u32 dst);
-static int virtio_rpmsg_trysend_offchannel(struct rpmsg_endpoint *ept, u32 src,
-        u32 dst, void *data, int len);
+				  int len, u32 dst);
+static __poll_t virtio_rpmsg_poll(struct rpmsg_endpoint *ept, struct file *filp,
+				  poll_table *wait);
 static ssize_t virtio_rpmsg_get_mtu(struct rpmsg_endpoint *ept);
 static struct rpmsg_device *__rpmsg_create_channel(struct virtproc_info *vrp,
-        struct rpmsg_channel_info *chinfo);
+						   struct rpmsg_channel_info *chinfo);
 
 static const struct rpmsg_endpoint_ops virtio_endpoint_ops = {
 	.destroy_ept = virtio_rpmsg_destroy_ept,
 	.send = virtio_rpmsg_send,
 	.sendto = virtio_rpmsg_sendto,
-	.send_offchannel = virtio_rpmsg_send_offchannel,
 	.trysend = virtio_rpmsg_trysend,
 	.trysendto = virtio_rpmsg_trysendto,
-	.trysend_offchannel = virtio_rpmsg_trysend_offchannel,
+	.poll = virtio_rpmsg_poll,
 	.get_mtu = virtio_rpmsg_get_mtu,
 };
 
@@ -178,7 +173,7 @@ rpmsg_sg_init(struct scatterlist *sg, void *cpu_addr, unsigned int len)
 	if (is_vmalloc_addr(cpu_addr)) {
 		sg_init_table(sg, 1);
 		sg_set_page(sg, vmalloc_to_page(cpu_addr), len,
-		            offset_in_page(cpu_addr));
+			    offset_in_page(cpu_addr));
 	} else {
 		WARN_ON(!virt_addr_valid(cpu_addr));
 		sg_init_one(sg, cpu_addr, len);
@@ -197,7 +192,7 @@ rpmsg_sg_init(struct scatterlist *sg, void *cpu_addr, unsigned int len)
 static void __ept_release(struct kref *kref)
 {
 	struct rpmsg_endpoint *ept = container_of(kref, struct rpmsg_endpoint,
-	                             refcount);
+						  refcount);
 	/*
 	 * At this point no one holds a reference to ept anymore,
 	 * so we can directly free it
@@ -207,18 +202,17 @@ static void __ept_release(struct kref *kref)
 
 /* for more info, see below documentation of rpmsg_create_ept() */
 static struct rpmsg_endpoint *__rpmsg_create_ept(struct virtproc_info *vrp,
-        struct rpmsg_device *rpdev,
-        rpmsg_rx_cb_t cb,
-        void *priv, u32 addr)
+						 struct rpmsg_device *rpdev,
+						 rpmsg_rx_cb_t cb,
+						 void *priv, u32 addr)
 {
 	int id_min, id_max, id;
 	struct rpmsg_endpoint *ept;
 	struct device *dev = rpdev ? &rpdev->dev : &vrp->vdev->dev;
 
 	ept = kzalloc(sizeof(*ept), GFP_KERNEL);
-	if (!ept) {
+	if (!ept)
 		return NULL;
-	}
 
 	kref_init(&ept->refcount);
 	mutex_init(&ept->cb_lock);
@@ -258,7 +252,7 @@ free_ept:
 }
 
 static struct rpmsg_device *virtio_rpmsg_create_channel(struct rpmsg_device *rpdev,
-        struct rpmsg_channel_info *chinfo)
+							struct rpmsg_channel_info *chinfo)
 {
 	struct virtio_rpmsg_channel *vch = to_virtio_rpmsg_channel(rpdev);
 	struct virtproc_info *vrp = vch->vrp;
@@ -267,7 +261,7 @@ static struct rpmsg_device *virtio_rpmsg_create_channel(struct rpmsg_device *rpd
 }
 
 static int virtio_rpmsg_release_channel(struct rpmsg_device *rpdev,
-                                        struct rpmsg_channel_info *chinfo)
+					struct rpmsg_channel_info *chinfo)
 {
 	struct virtio_rpmsg_channel *vch = to_virtio_rpmsg_channel(rpdev);
 	struct virtproc_info *vrp = vch->vrp;
@@ -276,9 +270,9 @@ static int virtio_rpmsg_release_channel(struct rpmsg_device *rpdev,
 }
 
 static struct rpmsg_endpoint *virtio_rpmsg_create_ept(struct rpmsg_device *rpdev,
-        rpmsg_rx_cb_t cb,
-        void *priv,
-        struct rpmsg_channel_info chinfo)
+						      rpmsg_rx_cb_t cb,
+						      void *priv,
+						      struct rpmsg_channel_info chinfo)
 {
 	struct virtio_rpmsg_channel *vch = to_virtio_rpmsg_channel(rpdev);
 
@@ -335,9 +329,8 @@ static int virtio_rpmsg_announce_create(struct rpmsg_device *rpdev)
 		nsm.flags = cpu_to_rpmsg32(rpdev, RPMSG_NS_CREATE);
 
 		err = rpmsg_sendto(rpdev->ept, &nsm, sizeof(nsm), RPMSG_NS_ADDR);
-		if (err) {
+		if (err)
 			dev_err(dev, "failed to announce service %d\n", err);
-		}
 	}
 
 	return err;
@@ -360,9 +353,8 @@ static int virtio_rpmsg_announce_destroy(struct rpmsg_device *rpdev)
 		nsm.flags = cpu_to_rpmsg32(rpdev, RPMSG_NS_DESTROY);
 
 		err = rpmsg_sendto(rpdev->ept, &nsm, sizeof(nsm), RPMSG_NS_ADDR);
-		if (err) {
+		if (err)
 			dev_err(dev, "failed to announce service %d\n", err);
-		}
 	}
 
 	return err;
@@ -381,7 +373,6 @@ static void virtio_rpmsg_release_device(struct device *dev)
 	struct rpmsg_device *rpdev = to_rpmsg_device(dev);
 	struct virtio_rpmsg_channel *vch = to_virtio_rpmsg_channel(rpdev);
 
-	kfree(rpdev->driver_override);
 	kfree(vch);
 }
 
@@ -391,7 +382,7 @@ static void virtio_rpmsg_release_device(struct device *dev)
  * channels.
  */
 static struct rpmsg_device *__rpmsg_create_channel(struct virtproc_info *vrp,
-        struct rpmsg_channel_info *chinfo)
+						   struct rpmsg_channel_info *chinfo)
 {
 	struct virtio_rpmsg_channel *vch;
 	struct rpmsg_device *rpdev;
@@ -404,14 +395,13 @@ static struct rpmsg_device *__rpmsg_create_channel(struct virtproc_info *vrp,
 		/* decrement the matched device's refcount back */
 		put_device(tmp);
 		dev_err(dev, "channel %s:%x:%x already exist\n",
-		        chinfo->name, chinfo->src, chinfo->dst);
+				chinfo->name, chinfo->src, chinfo->dst);
 		return NULL;
 	}
 
 	vch = kzalloc(sizeof(*vch), GFP_KERNEL);
-	if (!vch) {
+	if (!vch)
 		return NULL;
-	}
 
 	/* Link the channel to our vrp */
 	vch->vrp = vrp;
@@ -434,9 +424,8 @@ static struct rpmsg_device *__rpmsg_create_channel(struct virtproc_info *vrp,
 	rpdev->dev.parent = &vrp->vdev->dev;
 	rpdev->dev.release = virtio_rpmsg_release_device;
 	ret = rpmsg_register_device(rpdev);
-	if (ret) {
+	if (ret)
 		return NULL;
-	}
 
 	return rpdev;
 }
@@ -447,84 +436,21 @@ static void *get_a_tx_buf(struct virtproc_info *vrp)
 	unsigned int len;
 	void *ret;
 
-	/* support multiple concurrent senders */
 	mutex_lock(&vrp->tx_lock);
 
 	/*
 	 * either pick the next unused tx buffer
 	 * (half of our buffers are used for sending messages)
 	 */
-	if (vrp->last_sbuf < vrp->num_bufs / 2) {
+	if (vrp->last_sbuf < vrp->num_bufs / 2)
 		ret = vrp->sbufs + vrp->buf_size * vrp->last_sbuf++;
-	}
 	/* or recycle a used one */
-	else {
+	else
 		ret = virtqueue_get_buf(vrp->svq, &len);
-	}
 
 	mutex_unlock(&vrp->tx_lock);
 
 	return ret;
-}
-
-/**
- * rpmsg_upref_sleepers() - enable "tx-complete" interrupts, if needed
- * @vrp: virtual remote processor state
- *
- * This function is called before a sender is blocked, waiting for
- * a tx buffer to become available.
- *
- * If we already have blocking senders, this function merely increases
- * the "sleepers" reference count, and exits.
- *
- * Otherwise, if this is the first sender to block, we also enable
- * virtio's tx callbacks, so we'd be immediately notified when a tx
- * buffer is consumed (we rely on virtio's tx callback in order
- * to wake up sleeping senders as soon as a tx buffer is used by the
- * remote processor).
- */
-static void rpmsg_upref_sleepers(struct virtproc_info *vrp)
-{
-	/* support multiple concurrent senders */
-	mutex_lock(&vrp->tx_lock);
-
-	/* are we the first sleeping context waiting for tx buffers ? */
-	if (atomic_inc_return(&vrp->sleepers) == 1)
-		/* enable "tx-complete" interrupts before dozing off */
-	{
-		virtqueue_enable_cb(vrp->svq);
-	}
-
-	mutex_unlock(&vrp->tx_lock);
-}
-
-/**
- * rpmsg_downref_sleepers() - disable "tx-complete" interrupts, if needed
- * @vrp: virtual remote processor state
- *
- * This function is called after a sender, that waited for a tx buffer
- * to become available, is unblocked.
- *
- * If we still have blocking senders, this function merely decreases
- * the "sleepers" reference count, and exits.
- *
- * Otherwise, if there are no more blocking senders, we also disable
- * virtio's tx callbacks, to avoid the overhead incurred with handling
- * those (now redundant) interrupts.
- */
-static void rpmsg_downref_sleepers(struct virtproc_info *vrp)
-{
-	/* support multiple concurrent senders */
-	mutex_lock(&vrp->tx_lock);
-
-	/* are we the last sleeping context waiting for tx buffers ? */
-	if (atomic_dec_and_test(&vrp->sleepers))
-		/* disable "tx-complete" interrupts */
-	{
-		virtqueue_disable_cb(vrp->svq);
-	}
-
-	mutex_unlock(&vrp->tx_lock);
 }
 
 /**
@@ -556,14 +482,14 @@ static void rpmsg_downref_sleepers(struct virtproc_info *vrp)
  * the function will immediately fail, and -ENOMEM will be returned.
  *
  * Normally drivers shouldn't use this function directly; instead, drivers
- * should use the appropriate rpmsg_{try}send{to, _offchannel} API
+ * should use the appropriate rpmsg_{try}send{to} API
  * (see include/linux/rpmsg.h).
  *
  * Return: 0 on success and an appropriate error value on failure.
  */
 static int rpmsg_send_offchannel_raw(struct rpmsg_device *rpdev,
-                                     u32 src, u32 dst,
-                                     void *data, int len, bool wait)
+				     u32 src, u32 dst,
+				     void *data, int len, bool wait)
 {
 	struct virtio_rpmsg_channel *vch = to_virtio_rpmsg_channel(rpdev);
 	struct virtproc_info *vrp = vch->vrp;
@@ -594,15 +520,11 @@ static int rpmsg_send_offchannel_raw(struct rpmsg_device *rpdev,
 
 	/* grab a buffer */
 	msg = get_a_tx_buf(vrp);
-	if (!msg && !wait) {
+	if (!msg && !wait)
 		return -ENOMEM;
-	}
 
 	/* no free buffer ? wait for one (but bail after 15 seconds) */
 	while (!msg) {
-		/* enable "tx-complete" interrupts, if not already enabled */
-		rpmsg_upref_sleepers(vrp);
-
 		/*
 		 * sleep until a free buffer is available or 15 secs elapse.
 		 * the timeout period is not configurable because there's
@@ -610,16 +532,16 @@ static int rpmsg_send_offchannel_raw(struct rpmsg_device *rpdev,
 		 * if later this happens to be required, it'd be easy to add.
 		 */
 		err = wait_event_interruptible_timeout(vrp->sendq,
-		                                       (msg = get_a_tx_buf(vrp)),
-		                                       msecs_to_jiffies(15000));
+					(msg = get_a_tx_buf(vrp)),
+					msecs_to_jiffies(15000));
 
-		/* disable "tx-complete" interrupts if we're the last sleeper */
-		rpmsg_downref_sleepers(vrp);
+		if (err < 0)
+			return err;
 
 		/* timeout ? */
 		if (!err) {
 			dev_err(dev, "timeout waiting for a tx buffer\n");
-			return -ERESTARTSYS;
+			return -ETIMEDOUT;
 		}
 	}
 
@@ -631,10 +553,10 @@ static int rpmsg_send_offchannel_raw(struct rpmsg_device *rpdev,
 	memcpy(msg->data, data, len);
 
 	dev_dbg(dev, "TX From 0x%x, To 0x%x, Len %d, Flags %d, Reserved %d\n",
-	        src, dst, len, msg->flags, msg->reserved);
+		src, dst, len, msg->flags, msg->reserved);
 #if defined(CONFIG_DYNAMIC_DEBUG)
 	dynamic_hex_dump("rpmsg_virtio TX: ", DUMP_PREFIX_NONE, 16, 1,
-	                 msg, sizeof(*msg) + len, true);
+			 msg, sizeof(*msg) + len, true);
 #endif
 
 	rpmsg_sg_init(&sg, msg, sizeof(*msg) + len);
@@ -669,18 +591,10 @@ static int virtio_rpmsg_send(struct rpmsg_endpoint *ept, void *data, int len)
 }
 
 static int virtio_rpmsg_sendto(struct rpmsg_endpoint *ept, void *data, int len,
-                               u32 dst)
+			       u32 dst)
 {
 	struct rpmsg_device *rpdev = ept->rpdev;
 	u32 src = ept->addr;
-
-	return rpmsg_send_offchannel_raw(rpdev, src, dst, data, len, true);
-}
-
-static int virtio_rpmsg_send_offchannel(struct rpmsg_endpoint *ept, u32 src,
-                                        u32 dst, void *data, int len)
-{
-	struct rpmsg_device *rpdev = ept->rpdev;
 
 	return rpmsg_send_offchannel_raw(rpdev, src, dst, data, len, true);
 }
@@ -694,7 +608,7 @@ static int virtio_rpmsg_trysend(struct rpmsg_endpoint *ept, void *data, int len)
 }
 
 static int virtio_rpmsg_trysendto(struct rpmsg_endpoint *ept, void *data,
-                                  int len, u32 dst)
+				  int len, u32 dst)
 {
 	struct rpmsg_device *rpdev = ept->rpdev;
 	u32 src = ept->addr;
@@ -702,12 +616,32 @@ static int virtio_rpmsg_trysendto(struct rpmsg_endpoint *ept, void *data,
 	return rpmsg_send_offchannel_raw(rpdev, src, dst, data, len, false);
 }
 
-static int virtio_rpmsg_trysend_offchannel(struct rpmsg_endpoint *ept, u32 src,
-        u32 dst, void *data, int len)
+static __poll_t virtio_rpmsg_poll(struct rpmsg_endpoint *ept, struct file *filp,
+				  poll_table *wait)
 {
 	struct rpmsg_device *rpdev = ept->rpdev;
+	struct virtio_rpmsg_channel *vch = to_virtio_rpmsg_channel(rpdev);
+	struct virtproc_info *vrp = vch->vrp;
+	__poll_t mask = 0;
 
-	return rpmsg_send_offchannel_raw(rpdev, src, dst, data, len, false);
+	poll_wait(filp, &vrp->sendq, wait);
+
+	/* support multiple concurrent senders */
+	mutex_lock(&vrp->tx_lock);
+
+	/*
+	 * check for a free buffer, either:
+	 * - we haven't used all of the available transmit buffers (half of the
+	 *   allocated buffers are used for transmit, hence num_bufs / 2), or,
+	 * - we ask the virtqueue if there's a buffer available
+	 */
+	if (vrp->last_sbuf < vrp->num_bufs / 2 ||
+	    !virtqueue_enable_cb(vrp->svq))
+		mask |= EPOLLOUT;
+
+	mutex_unlock(&vrp->tx_lock);
+
+	return mask;
 }
 
 static ssize_t virtio_rpmsg_get_mtu(struct rpmsg_endpoint *ept)
@@ -719,7 +653,7 @@ static ssize_t virtio_rpmsg_get_mtu(struct rpmsg_endpoint *ept)
 }
 
 static int rpmsg_recv_single(struct virtproc_info *vrp, struct device *dev,
-                             struct rpmsg_hdr *msg, unsigned int len)
+			     struct rpmsg_hdr *msg, unsigned int len)
 {
 	struct rpmsg_endpoint *ept;
 	struct scatterlist sg;
@@ -728,13 +662,13 @@ static int rpmsg_recv_single(struct virtproc_info *vrp, struct device *dev,
 	int err;
 
 	dev_dbg(dev, "From: 0x%x, To: 0x%x, Len: %d, Flags: %d, Reserved: %d\n",
-	        __rpmsg32_to_cpu(little_endian, msg->src),
-	        __rpmsg32_to_cpu(little_endian, msg->dst), msg_len,
-	        __rpmsg16_to_cpu(little_endian, msg->flags),
-	        __rpmsg32_to_cpu(little_endian, msg->reserved));
+		__rpmsg32_to_cpu(little_endian, msg->src),
+		__rpmsg32_to_cpu(little_endian, msg->dst), msg_len,
+		__rpmsg16_to_cpu(little_endian, msg->flags),
+		__rpmsg32_to_cpu(little_endian, msg->reserved));
 #if defined(CONFIG_DYNAMIC_DEBUG)
 	dynamic_hex_dump("rpmsg_virtio RX: ", DUMP_PREFIX_NONE, 16, 1,
-	                 msg, sizeof(*msg) + msg_len, true);
+			 msg, sizeof(*msg) + msg_len, true);
 #endif
 
 	/*
@@ -753,9 +687,8 @@ static int rpmsg_recv_single(struct virtproc_info *vrp, struct device *dev,
 	ept = idr_find(&vrp->endpoints, __rpmsg32_to_cpu(little_endian, msg->dst));
 
 	/* let's make sure no one deallocates ept while we use it */
-	if (ept) {
+	if (ept)
 		kref_get(&ept->refcount);
-	}
 
 	mutex_unlock(&vrp->endpoints_lock);
 
@@ -765,15 +698,14 @@ static int rpmsg_recv_single(struct virtproc_info *vrp, struct device *dev,
 
 		if (ept->cb)
 			ept->cb(ept->rpdev, msg->data, msg_len, ept->priv,
-			        __rpmsg32_to_cpu(little_endian, msg->src));
+				__rpmsg32_to_cpu(little_endian, msg->src));
 
 		mutex_unlock(&ept->cb_lock);
 
 		/* farewell, ept, we don't need you anymore */
 		kref_put(&ept->refcount, __ept_release);
-	} else {
+	} else
 		dev_warn_ratelimited(dev, "msg received with no recipient\n");
-	}
 
 	/* publish the real size of the buffer */
 	rpmsg_sg_init(&sg, msg, vrp->buf_size);
@@ -805,9 +737,8 @@ static void rpmsg_recv_done(struct virtqueue *rvq)
 
 	while (msg) {
 		err = rpmsg_recv_single(vrp, dev, msg, len);
-		if (err) {
+		if (err)
 			break;
-		}
 
 		msgs_received++;
 
@@ -818,9 +749,8 @@ static void rpmsg_recv_done(struct virtqueue *rvq)
 
 	/* tell the remote processor we added another available rx buffer */
 #ifdef CONFIG_RPMSG_VIRTIO_NO_NEED_REPLY
-	if (msgs_received) {
+	if (msgs_received)
 		virtqueue_kick(vrp->rvq);
-	}
 #endif
 }
 
@@ -854,9 +784,8 @@ static struct rpmsg_device *rpmsg_virtio_add_ctrl_dev(struct virtio_device *vdev
 	int err = 0;
 
 	vch = kzalloc(sizeof(*vch), GFP_KERNEL);
-	if (!vch) {
+	if (!vch)
 		return ERR_PTR(-ENOMEM);
-	}
 
 	/* Link the channel to the vrp */
 	vch->vrp = vrp;
@@ -880,16 +809,15 @@ static struct rpmsg_device *rpmsg_virtio_add_ctrl_dev(struct virtio_device *vdev
 
 static void rpmsg_virtio_del_ctrl_dev(struct rpmsg_device *rpdev_ctrl)
 {
-	if (!rpdev_ctrl) {
+	if (!rpdev_ctrl)
 		return;
-	}
 	device_unregister(&rpdev_ctrl->dev);
 }
 
 static int rpmsg_probe(struct virtio_device *vdev)
 {
 	vq_callback_t *vq_cbs[] = { rpmsg_recv_done, rpmsg_xmit_done };
-	static const char *const names[] = { "input", "output" };
+	static const char * const names[] = { "input", "output" };
 	struct virtqueue *vqs[2];
 	struct virtproc_info *vrp;
 	struct virtio_rpmsg_channel *vch = NULL;
@@ -900,9 +828,8 @@ static int rpmsg_probe(struct virtio_device *vdev)
 	bool notify;
 
 	vrp = kzalloc(sizeof(*vrp), GFP_KERNEL);
-	if (!vrp) {
+	if (!vrp)
 		return -ENOMEM;
-	}
 
 	vrp->vdev = vdev;
 
@@ -913,23 +840,21 @@ static int rpmsg_probe(struct virtio_device *vdev)
 
 	/* We expect two virtqueues, rx and tx (and in this order) */
 	err = virtio_find_vqs(vdev, 2, vqs, vq_cbs, names, NULL);
-	if (err) {
+	if (err)
 		goto free_vrp;
-	}
 
 	vrp->rvq = vqs[0];
 	vrp->svq = vqs[1];
 
 	/* we expect symmetric tx/rx vrings */
 	WARN_ON(virtqueue_get_vring_size(vrp->rvq) !=
-	        virtqueue_get_vring_size(vrp->svq));
+		virtqueue_get_vring_size(vrp->svq));
 
 	/* we need less buffers if vrings are small */
-	if (virtqueue_get_vring_size(vrp->rvq) < MAX_RPMSG_NUM_BUFS / 2) {
+	if (virtqueue_get_vring_size(vrp->rvq) < MAX_RPMSG_NUM_BUFS / 2)
 		vrp->num_bufs = virtqueue_get_vring_size(vrp->rvq) * 2;
-	} else {
+	else
 		vrp->num_bufs = MAX_RPMSG_NUM_BUFS;
-	}
 
 	vrp->buf_size = MAX_RPMSG_BUF_SIZE;
 
@@ -937,15 +862,15 @@ static int rpmsg_probe(struct virtio_device *vdev)
 
 	/* allocate coherent memory for the buffers */
 	bufs_va = dma_alloc_coherent(vdev->dev.parent,
-	                             total_buf_space, &vrp->bufs_dma,
-	                             GFP_KERNEL);
+				     total_buf_space, &vrp->bufs_dma,
+				     GFP_KERNEL);
 	if (!bufs_va) {
 		err = -ENOMEM;
 		goto vqs_del;
 	}
 
 	dev_dbg(&vdev->dev, "buffers: va %pK, dma %pad\n",
-	        bufs_va, &vrp->bufs_dma);
+		bufs_va, &vrp->bufs_dma);
 
 	/* half of the buffers is dedicated for RX */
 	vrp->rbufs = bufs_va;
@@ -961,12 +886,9 @@ static int rpmsg_probe(struct virtio_device *vdev)
 		rpmsg_sg_init(&sg, cpu_addr, vrp->buf_size);
 
 		err = virtqueue_add_inbuf(vrp->rvq, &sg, 1, cpu_addr,
-		                          GFP_KERNEL);
+					  GFP_KERNEL);
 		WARN_ON(err); /* sanity check; this can't really happen */
 	}
-
-	/* suppress "tx-complete" interrupts */
-	virtqueue_disable_cb(vrp->svq);
 
 	vdev->priv = vrp;
 
@@ -998,9 +920,7 @@ static int rpmsg_probe(struct virtio_device *vdev)
 		err = rpmsg_ns_register_device(rpdev_ns);
 		if (err)
 			/* vch will be free in virtio_rpmsg_release_device() */
-		{
 			goto free_ctrldev;
-		}
 	}
 
 	/*
@@ -1017,9 +937,8 @@ static int rpmsg_probe(struct virtio_device *vdev)
 	 * this might be concurrent with callbacks, but we are only
 	 * doing notify, not a full kick here, so that's ok.
 	 */
-	if (notify) {
+	if (notify)
 		virtqueue_notify(vrp->rvq);
-	}
 
 	dev_info(&vdev->dev, "rpmsg host is online\n");
 
@@ -1029,7 +948,7 @@ free_ctrldev:
 	rpmsg_virtio_del_ctrl_dev(rpdev_ctrl);
 free_coherent:
 	dma_free_coherent(vdev->dev.parent, total_buf_space,
-	                  bufs_va, vrp->bufs_dma);
+			  bufs_va, vrp->bufs_dma);
 vqs_del:
 	vdev->config->del_vqs(vrp->vdev);
 free_vrp:
@@ -1053,16 +972,15 @@ static void rpmsg_remove(struct virtio_device *vdev)
 	virtio_reset_device(vdev);
 
 	ret = device_for_each_child(&vdev->dev, NULL, rpmsg_remove_device);
-	if (ret) {
+	if (ret)
 		dev_warn(&vdev->dev, "can't remove rpmsg device: %d\n", ret);
-	}
 
 	idr_destroy(&vrp->endpoints);
 
 	vdev->config->del_vqs(vrp->vdev);
 
 	dma_free_coherent(vdev->dev.parent, total_buf_space,
-	                  vrp->rbufs, vrp->bufs_dma);
+			  vrp->rbufs, vrp->bufs_dma);
 
 	kfree(vrp);
 }
@@ -1077,13 +995,13 @@ static unsigned int features[] = {
 };
 
 static struct virtio_driver virtio_ipc_driver = {
-	.feature_table  = features,
+	.feature_table	= features,
 	.feature_table_size = ARRAY_SIZE(features),
-	.driver.name    = KBUILD_MODNAME,
-	.driver.owner   = THIS_MODULE,
-	.id_table   = id_table,
-	.probe      = rpmsg_probe,
-	.remove     = rpmsg_remove,
+	.driver.name	= KBUILD_MODNAME,
+	.driver.owner	= THIS_MODULE,
+	.id_table	= id_table,
+	.probe		= rpmsg_probe,
+	.remove		= rpmsg_remove,
 };
 
 static int __init rpmsg_init(void)
@@ -1091,9 +1009,8 @@ static int __init rpmsg_init(void)
 	int ret;
 
 	ret = register_virtio_driver(&virtio_ipc_driver);
-	if (ret) {
+	if (ret)
 		pr_err("failed to register virtio driver: %d\n", ret);
-	}
 
 	return ret;
 }

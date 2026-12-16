@@ -43,20 +43,34 @@ static void dwc2_set_hsotg_params(struct dwc2_hsotg *hsotg)
 
 const struct of_device_id dwc2_of_match_table[] = {
 	{ .compatible = "snps,dwc2" },
-	{ .compatible = "ingenic,x1000-dwc2-hsotg",
-	  .data = dwc2_set_hsotg_params },
-	{ .compatible = "ingenic,x1600-dwc2-hsotg",
-	  .data = dwc2_set_hsotg_params },
-	{ .compatible = "ingenic,x2000-dwc2-hsotg",
-	  .data = dwc2_set_hsotg_params },
-	{ .compatible = "ingenic,x2500-dwc2-hsotg",
-	  .data = dwc2_set_hsotg_params },
-	{ .compatible = "ingenic,m300-dwc2-hsotg",
-	  .data = dwc2_set_hsotg_params },
-	{ .compatible = "ingenic,x2600-dwc2-hsotg",
-	  .data = dwc2_set_hsotg_params },
-	{ .compatible = "ingenic,ad100-dwc2-hsotg",
-	  .data = dwc2_set_hsotg_params },
+	{
+		.compatible = "ingenic,x1000-dwc2-hsotg",
+		.data = dwc2_set_hsotg_params
+	},
+	{
+		.compatible = "ingenic,x1600-dwc2-hsotg",
+		.data = dwc2_set_hsotg_params
+	},
+	{
+		.compatible = "ingenic,x2000-dwc2-hsotg",
+		.data = dwc2_set_hsotg_params
+	},
+	{
+		.compatible = "ingenic,x2500-dwc2-hsotg",
+		.data = dwc2_set_hsotg_params
+	},
+	{
+		.compatible = "ingenic,m300-dwc2-hsotg",
+		.data = dwc2_set_hsotg_params
+	},
+	{
+		.compatible = "ingenic,x2600-dwc2-hsotg",
+		.data = dwc2_set_hsotg_params
+	},
+	{
+		.compatible = "ingenic,ad100-dwc2-hsotg",
+		.data = dwc2_set_hsotg_params
+	},
 	{},
 };
 MODULE_DEVICE_TABLE(of, dwc2_of_match_table);
@@ -305,15 +319,18 @@ static void dwc2_get_device_properties(struct dwc2_hsotg *hsotg)
 
 	p->oc_disable = of_property_read_bool(hsotg->dev->of_node, "disable-over-current");
 
-	if (of_find_property(hsotg->dev->of_node, "force-full-speed", NULL))
+	if (of_find_property(hsotg->dev->of_node, "force-full-speed", NULL)) {
 		p->speed = DWC2_SPEED_PARAM_FULL;
+	}
 
-	if (of_find_property(hsotg->dev->of_node, "external-id-pin", NULL))
+	if (of_find_property(hsotg->dev->of_node, "external-id-pin", NULL)) {
 		p->external_id_pin_ctl = true;
+	}
 
 	/* parsing from the phy used by hsotg */
-	if (of_find_property(hsotg->uphy->dev->of_node, "external-vbus-detect", NULL))
+	if (of_find_property(hsotg->uphy->dev->of_node, "external-vbus-detect", NULL)) {
 		p->external_vbus_detect = true;
+	}
 
 	if (of_find_property(hsotg->dev->of_node, "device-using-dma", NULL)) {
 		p->g_dma_desc = false;

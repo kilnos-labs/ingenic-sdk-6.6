@@ -342,8 +342,6 @@ static int __init ingenic_intc_of_init(struct device_node *node)
 	struct irq_domain *domain;
 	struct irq_chip_data *chip = &irq_chips->chip_data;
 	int irq;
-	struct property *prop;
-	const unsigned int *vp;
 	unsigned int pv;
 	int index = 0;
 
@@ -363,7 +361,7 @@ static int __init ingenic_intc_of_init(struct device_node *node)
 
 	irq_chips->irq = irq;
 
-	of_property_for_each_u32(node, "cpu-intc-map", prop, vp, pv) {
+	of_property_for_each_u32(node, "cpu-intc-map", pv) {
 		if (index % 2) {
 			cpu_intc_map[index / 2].dev_base = (unsigned int)iobase + pv;
 		} else {

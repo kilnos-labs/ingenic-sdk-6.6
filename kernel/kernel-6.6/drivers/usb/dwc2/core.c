@@ -74,7 +74,7 @@ int dwc2_restore_global_registers(struct dwc2_hsotg *hsotg)
 	gr = &hsotg->gr_backup;
 	if (!gr->valid) {
 		dev_err(hsotg->dev, "%s: no global registers to restore\n",
-		        __func__);
+			__func__);
 		return -EINVAL;
 	}
 	gr->valid = false;
@@ -101,7 +101,7 @@ int dwc2_restore_global_registers(struct dwc2_hsotg *hsotg)
  * @restore: Controller registers need to be restored
  */
 int dwc2_exit_partial_power_down(struct dwc2_hsotg *hsotg, int rem_wakeup,
-                                 bool restore)
+				 bool restore)
 {
 	struct dwc2_gregs_backup *gr;
 
@@ -114,10 +114,9 @@ int dwc2_exit_partial_power_down(struct dwc2_hsotg *hsotg, int rem_wakeup,
 	 */
 	if (gr->gotgctl & GOTGCTL_CURMODE_HOST)
 		return dwc2_host_exit_partial_power_down(hsotg, rem_wakeup,
-		        restore);
-	else {
+							 restore);
+	else
 		return dwc2_gadget_exit_partial_power_down(hsotg, restore);
-	}
 }
 
 /**
@@ -127,11 +126,10 @@ int dwc2_exit_partial_power_down(struct dwc2_hsotg *hsotg, int rem_wakeup,
  */
 int dwc2_enter_partial_power_down(struct dwc2_hsotg *hsotg)
 {
-	if (dwc2_is_host_mode(hsotg)) {
+	if (dwc2_is_host_mode(hsotg))
 		return dwc2_host_enter_partial_power_down(hsotg);
-	} else {
+	else
 		return dwc2_gadget_enter_partial_power_down(hsotg);
-	}
 }
 
 /**
@@ -142,7 +140,7 @@ int dwc2_enter_partial_power_down(struct dwc2_hsotg *hsotg)
  * @is_host: Host or device mode.
  */
 static void dwc2_restore_essential_regs(struct dwc2_hsotg *hsotg, int rmode,
-                                        int is_host)
+					int is_host)
 {
 	struct dwc2_gregs_backup *gr;
 	struct dwc2_dregs_backup *dr;
@@ -183,7 +181,7 @@ static void dwc2_restore_essential_regs(struct dwc2_hsotg *hsotg, int rmode,
  * @is_host: Host or device mode.
  */
 void dwc2_hib_restore_common(struct dwc2_hsotg *hsotg, int rem_wakeup,
-                             int is_host)
+			     int is_host)
 {
 	u32 gpwrdn;
 
@@ -211,9 +209,8 @@ void dwc2_hib_restore_common(struct dwc2_hsotg *hsotg, int rem_wakeup,
 	dwc2_writel(hsotg, gpwrdn, GPWRDN);
 	udelay(50);
 
-	if (!is_host && rem_wakeup) {
+	if (!is_host && rem_wakeup)
 		udelay(70);
-	}
 
 	/* Deassert reset core */
 	gpwrdn = dwc2_readl(hsotg, GPWRDN);
@@ -235,10 +232,10 @@ void dwc2_hib_restore_common(struct dwc2_hsotg *hsotg, int rem_wakeup,
 	 * interrupt is introduced to avoid any possible race conditions
 	 */
 	if (dwc2_hsotg_wait_bit_set(hsotg, GINTSTS, GINTSTS_RESTOREDONE,
-	                            20000)) {
+				    20000)) {
 		dev_dbg(hsotg->dev,
-		        "%s: Restore Done wasn't generated here\n",
-		        __func__);
+			"%s: Restore Done wasn't generated here\n",
+			__func__);
 	} else {
 		dev_dbg(hsotg->dev, "restore done  generated here\n");
 
@@ -252,18 +249,18 @@ void dwc2_hib_restore_common(struct dwc2_hsotg *hsotg, int rem_wakeup,
 
 /**
  * dwc2_wait_for_mode() - Waits for the controller mode.
- * @hsotg:  Programming view of the DWC_otg controller.
- * @host_mode:  If true, waits for host mode, otherwise device mode.
+ * @hsotg:	Programming view of the DWC_otg controller.
+ * @host_mode:	If true, waits for host mode, otherwise device mode.
  */
 static void dwc2_wait_for_mode(struct dwc2_hsotg *hsotg,
-                               bool host_mode)
+			       bool host_mode)
 {
 	ktime_t start;
 	ktime_t end;
 	unsigned int timeout = 110;
 
 	dev_vdbg(hsotg->dev, "Waiting for %s mode\n",
-	         host_mode ? "host" : "device");
+		 host_mode ? "host" : "device");
 
 	start = ktime_get();
 
@@ -272,7 +269,7 @@ static void dwc2_wait_for_mode(struct dwc2_hsotg *hsotg,
 
 		if (dwc2_is_host_mode(hsotg) == host_mode) {
 			dev_vdbg(hsotg->dev, "%s mode set\n",
-			         host_mode ? "Host" : "Device");
+				 host_mode ? "Host" : "Device");
 			break;
 		}
 
@@ -281,7 +278,7 @@ static void dwc2_wait_for_mode(struct dwc2_hsotg *hsotg,
 
 		if (ms >= (s64)timeout) {
 			dev_warn(hsotg->dev, "%s: Couldn't set %s mode\n",
-			         __func__, host_mode ? "host" : "device");
+				 __func__, host_mode ? "host" : "device");
 			break;
 		}
 
@@ -300,15 +297,13 @@ static bool dwc2_iddig_filter_enabled(struct dwc2_hsotg *hsotg)
 	u32 gsnpsid;
 	u32 ghwcfg4;
 
-	if (!dwc2_hw_is_otg(hsotg)) {
+	if (!dwc2_hw_is_otg(hsotg))
 		return false;
-	}
 
 	/* Check if core configuration includes the IDDIG filter. */
 	ghwcfg4 = dwc2_readl(hsotg, GHWCFG4);
-	if (!(ghwcfg4 & GHWCFG4_IDDIG_FILT_EN)) {
+	if (!(ghwcfg4 & GHWCFG4_IDDIG_FILT_EN))
 		return false;
-	}
 
 	/*
 	 * Check if the IDDIG debounce filter is bypassed. Available
@@ -318,9 +313,8 @@ static bool dwc2_iddig_filter_enabled(struct dwc2_hsotg *hsotg)
 	if (gsnpsid >= DWC2_CORE_REV_3_10a) {
 		u32 gotgctl = dwc2_readl(hsotg, GOTGCTL);
 
-		if (gotgctl & GOTGCTL_DBNCE_FLTR_BYPASS) {
+		if (gotgctl & GOTGCTL_DBNCE_FLTR_BYPASS)
 			return false;
-		}
 	}
 
 	return true;
@@ -336,11 +330,10 @@ static bool dwc2_iddig_filter_enabled(struct dwc2_hsotg *hsotg)
  */
 int dwc2_enter_hibernation(struct dwc2_hsotg *hsotg, int is_host)
 {
-	if (is_host) {
+	if (is_host)
 		return dwc2_host_enter_hibernation(hsotg);
-	} else {
+	else
 		return dwc2_gadget_enter_hibernation(hsotg);
-	}
 }
 
 /*
@@ -354,13 +347,12 @@ int dwc2_enter_hibernation(struct dwc2_hsotg *hsotg, int is_host)
  * Return: 0 if successful, negative error code otherwise
  */
 int dwc2_exit_hibernation(struct dwc2_hsotg *hsotg, int rem_wakeup,
-                          int reset, int is_host)
+			  int reset, int is_host)
 {
-	if (is_host) {
+	if (is_host)
 		return dwc2_host_exit_hibernation(hsotg, rem_wakeup, reset);
-	} else {
+	else
 		return dwc2_gadget_exit_hibernation(hsotg, rem_wakeup, reset);
-	}
 }
 
 /*
@@ -400,18 +392,18 @@ int dwc2_core_reset(struct dwc2_hsotg *hsotg, bool skip_wait)
 	dwc2_writel(hsotg, greset, GRSTCTL);
 
 	if ((hsotg->hw_params.snpsid & DWC2_CORE_REV_MASK) <
-	    (DWC2_CORE_REV_4_20a & DWC2_CORE_REV_MASK)) {
+		(DWC2_CORE_REV_4_20a & DWC2_CORE_REV_MASK)) {
 		if (dwc2_hsotg_wait_bit_clear(hsotg, GRSTCTL,
-		                              GRSTCTL_CSFTRST, 10000)) {
+					      GRSTCTL_CSFTRST, 10000)) {
 			dev_warn(hsotg->dev, "%s: HANG! Soft Reset timeout GRSTCTL_CSFTRST\n",
-			         __func__);
+				 __func__);
 			return -EBUSY;
 		}
 	} else {
 		if (dwc2_hsotg_wait_bit_set(hsotg, GRSTCTL,
-		                            GRSTCTL_CSFTRST_DONE, 10000)) {
+					    GRSTCTL_CSFTRST_DONE, 10000)) {
 			dev_warn(hsotg->dev, "%s: HANG! Soft Reset timeout GRSTCTL_CSFTRST_DONE\n",
-			         __func__);
+				 __func__);
 			return -EBUSY;
 		}
 		greset = dwc2_readl(hsotg, GRSTCTL);
@@ -439,13 +431,12 @@ int dwc2_core_reset(struct dwc2_hsotg *hsotg, bool skip_wait)
 	/* Wait for AHB master IDLE state */
 	if (dwc2_hsotg_wait_bit_set(hsotg, GRSTCTL, GRSTCTL_AHBIDLE, 10000)) {
 		dev_warn(hsotg->dev, "%s: HANG! AHB Idle timeout GRSTCTL GRSTCTL_AHBIDLE\n",
-		         __func__);
+			 __func__);
 		return -EBUSY;
 	}
 
-	if (wait_for_host_mode && !skip_wait) {
+	if (wait_for_host_mode && !skip_wait)
 		dwc2_wait_for_mode(hsotg, true);
-	}
 
 	return 0;
 }
@@ -488,21 +479,18 @@ void dwc2_force_mode(struct dwc2_hsotg *hsotg, bool host)
 	/*
 	 * Force mode has no effect if the hardware is not OTG.
 	 */
-	if (!dwc2_hw_is_otg(hsotg)) {
+	if (!dwc2_hw_is_otg(hsotg))
 		return;
-	}
 
 	/*
 	 * If dr_mode is either peripheral or host only, there is no
 	 * need to ever force the mode to the opposite mode.
 	 */
-	if (WARN_ON(host && hsotg->dr_mode == USB_DR_MODE_PERIPHERAL)) {
+	if (WARN_ON(host && hsotg->dr_mode == USB_DR_MODE_PERIPHERAL))
 		return;
-	}
 
-	if (WARN_ON(!host && hsotg->dr_mode == USB_DR_MODE_HOST)) {
+	if (WARN_ON(!host && hsotg->dr_mode == USB_DR_MODE_HOST))
 		return;
-	}
 
 	gusbcfg = dwc2_readl(hsotg, GUSBCFG);
 
@@ -532,9 +520,8 @@ static void dwc2_clear_force_mode(struct dwc2_hsotg *hsotg)
 {
 	u32 gusbcfg;
 
-	if (!dwc2_hw_is_otg(hsotg)) {
+	if (!dwc2_hw_is_otg(hsotg))
 		return;
-	}
 
 	dev_dbg(hsotg->dev, "Clearing force mode bits\n");
 
@@ -543,9 +530,8 @@ static void dwc2_clear_force_mode(struct dwc2_hsotg *hsotg)
 	gusbcfg &= ~GUSBCFG_FORCEDEVMODE;
 	dwc2_writel(hsotg, gusbcfg, GUSBCFG);
 
-	if (dwc2_iddig_filter_enabled(hsotg)) {
+	if (dwc2_iddig_filter_enabled(hsotg))
 		msleep(100);
-	}
 }
 
 /*
@@ -554,26 +540,26 @@ static void dwc2_clear_force_mode(struct dwc2_hsotg *hsotg)
 void dwc2_force_dr_mode(struct dwc2_hsotg *hsotg)
 {
 	switch (hsotg->dr_mode) {
-		case USB_DR_MODE_HOST:
-			/*
-			 * NOTE: This is required for some rockchip soc based
-			 * platforms on their host-only dwc2.
-			 */
-			if (!dwc2_hw_is_otg(hsotg)) {
-				msleep(50);
-			}
+	case USB_DR_MODE_HOST:
+		dwc2_force_mode(hsotg, true);
+		/*
+		 * NOTE: This is required for some rockchip soc based
+		 * platforms on their host-only dwc2.
+		 */
+		if (!dwc2_hw_is_otg(hsotg))
+			msleep(50);
 
-			break;
-		case USB_DR_MODE_PERIPHERAL:
-			dwc2_force_mode(hsotg, false);
-			break;
-		case USB_DR_MODE_OTG:
-			dwc2_clear_force_mode(hsotg);
-			break;
-		default:
-			dev_warn(hsotg->dev, "%s() Invalid dr_mode=%d\n",
-			         __func__, hsotg->dr_mode);
-			break;
+		break;
+	case USB_DR_MODE_PERIPHERAL:
+		dwc2_force_mode(hsotg, false);
+		break;
+	case USB_DR_MODE_OTG:
+		dwc2_clear_force_mode(hsotg);
+		break;
+	default:
+		dev_warn(hsotg->dev, "%s() Invalid dr_mode=%d\n",
+			 __func__, hsotg->dr_mode);
+		break;
 	}
 }
 
@@ -599,57 +585,57 @@ void dwc2_dump_host_registers(struct dwc2_hsotg *hsotg)
 	dev_dbg(hsotg->dev, "Host Global Registers\n");
 	addr = hsotg->regs + HCFG;
 	dev_dbg(hsotg->dev, "HCFG	 @0x%08lX : 0x%08X\n",
-	        (unsigned long)addr, dwc2_readl(hsotg, HCFG));
+		(unsigned long)addr, dwc2_readl(hsotg, HCFG));
 	addr = hsotg->regs + HFIR;
 	dev_dbg(hsotg->dev, "HFIR	 @0x%08lX : 0x%08X\n",
-	        (unsigned long)addr, dwc2_readl(hsotg, HFIR));
+		(unsigned long)addr, dwc2_readl(hsotg, HFIR));
 	addr = hsotg->regs + HFNUM;
 	dev_dbg(hsotg->dev, "HFNUM	 @0x%08lX : 0x%08X\n",
-	        (unsigned long)addr, dwc2_readl(hsotg, HFNUM));
+		(unsigned long)addr, dwc2_readl(hsotg, HFNUM));
 	addr = hsotg->regs + HPTXSTS;
 	dev_dbg(hsotg->dev, "HPTXSTS	 @0x%08lX : 0x%08X\n",
-	        (unsigned long)addr, dwc2_readl(hsotg, HPTXSTS));
+		(unsigned long)addr, dwc2_readl(hsotg, HPTXSTS));
 	addr = hsotg->regs + HAINT;
 	dev_dbg(hsotg->dev, "HAINT	 @0x%08lX : 0x%08X\n",
-	        (unsigned long)addr, dwc2_readl(hsotg, HAINT));
+		(unsigned long)addr, dwc2_readl(hsotg, HAINT));
 	addr = hsotg->regs + HAINTMSK;
 	dev_dbg(hsotg->dev, "HAINTMSK	 @0x%08lX : 0x%08X\n",
-	        (unsigned long)addr, dwc2_readl(hsotg, HAINTMSK));
+		(unsigned long)addr, dwc2_readl(hsotg, HAINTMSK));
 	if (hsotg->params.dma_desc_enable) {
 		addr = hsotg->regs + HFLBADDR;
 		dev_dbg(hsotg->dev, "HFLBADDR @0x%08lX : 0x%08X\n",
-		        (unsigned long)addr, dwc2_readl(hsotg, HFLBADDR));
+			(unsigned long)addr, dwc2_readl(hsotg, HFLBADDR));
 	}
 
 	addr = hsotg->regs + HPRT0;
 	dev_dbg(hsotg->dev, "HPRT0	 @0x%08lX : 0x%08X\n",
-	        (unsigned long)addr, dwc2_readl(hsotg, HPRT0));
+		(unsigned long)addr, dwc2_readl(hsotg, HPRT0));
 
 	for (i = 0; i < hsotg->params.host_channels; i++) {
 		dev_dbg(hsotg->dev, "Host Channel %d Specific Registers\n", i);
 		addr = hsotg->regs + HCCHAR(i);
 		dev_dbg(hsotg->dev, "HCCHAR	 @0x%08lX : 0x%08X\n",
-		        (unsigned long)addr, dwc2_readl(hsotg, HCCHAR(i)));
+			(unsigned long)addr, dwc2_readl(hsotg, HCCHAR(i)));
 		addr = hsotg->regs + HCSPLT(i);
 		dev_dbg(hsotg->dev, "HCSPLT	 @0x%08lX : 0x%08X\n",
-		        (unsigned long)addr, dwc2_readl(hsotg, HCSPLT(i)));
+			(unsigned long)addr, dwc2_readl(hsotg, HCSPLT(i)));
 		addr = hsotg->regs + HCINT(i);
 		dev_dbg(hsotg->dev, "HCINT	 @0x%08lX : 0x%08X\n",
-		        (unsigned long)addr, dwc2_readl(hsotg, HCINT(i)));
+			(unsigned long)addr, dwc2_readl(hsotg, HCINT(i)));
 		addr = hsotg->regs + HCINTMSK(i);
 		dev_dbg(hsotg->dev, "HCINTMSK	 @0x%08lX : 0x%08X\n",
-		        (unsigned long)addr, dwc2_readl(hsotg, HCINTMSK(i)));
+			(unsigned long)addr, dwc2_readl(hsotg, HCINTMSK(i)));
 		addr = hsotg->regs + HCTSIZ(i);
 		dev_dbg(hsotg->dev, "HCTSIZ	 @0x%08lX : 0x%08X\n",
-		        (unsigned long)addr, dwc2_readl(hsotg, HCTSIZ(i)));
+			(unsigned long)addr, dwc2_readl(hsotg, HCTSIZ(i)));
 		addr = hsotg->regs + HCDMA(i);
 		dev_dbg(hsotg->dev, "HCDMA	 @0x%08lX : 0x%08X\n",
-		        (unsigned long)addr, dwc2_readl(hsotg, HCDMA(i)));
+			(unsigned long)addr, dwc2_readl(hsotg, HCDMA(i)));
 		if (hsotg->params.dma_desc_enable) {
 			addr = hsotg->regs + HCDMAB(i);
 			dev_dbg(hsotg->dev, "HCDMAB	 @0x%08lX : 0x%08X\n",
-			        (unsigned long)addr, dwc2_readl(hsotg,
-			                                        HCDMAB(i)));
+				(unsigned long)addr, dwc2_readl(hsotg,
+								HCDMAB(i)));
 		}
 	}
 #endif
@@ -671,70 +657,70 @@ void dwc2_dump_global_registers(struct dwc2_hsotg *hsotg)
 	dev_dbg(hsotg->dev, "Core Global Registers\n");
 	addr = hsotg->regs + GOTGCTL;
 	dev_dbg(hsotg->dev, "GOTGCTL	 @0x%08lX : 0x%08X\n",
-	        (unsigned long)addr, dwc2_readl(hsotg, GOTGCTL));
+		(unsigned long)addr, dwc2_readl(hsotg, GOTGCTL));
 	addr = hsotg->regs + GOTGINT;
 	dev_dbg(hsotg->dev, "GOTGINT	 @0x%08lX : 0x%08X\n",
-	        (unsigned long)addr, dwc2_readl(hsotg, GOTGINT));
+		(unsigned long)addr, dwc2_readl(hsotg, GOTGINT));
 	addr = hsotg->regs + GAHBCFG;
 	dev_dbg(hsotg->dev, "GAHBCFG	 @0x%08lX : 0x%08X\n",
-	        (unsigned long)addr, dwc2_readl(hsotg, GAHBCFG));
+		(unsigned long)addr, dwc2_readl(hsotg, GAHBCFG));
 	addr = hsotg->regs + GUSBCFG;
 	dev_dbg(hsotg->dev, "GUSBCFG	 @0x%08lX : 0x%08X\n",
-	        (unsigned long)addr, dwc2_readl(hsotg, GUSBCFG));
+		(unsigned long)addr, dwc2_readl(hsotg, GUSBCFG));
 	addr = hsotg->regs + GRSTCTL;
 	dev_dbg(hsotg->dev, "GRSTCTL	 @0x%08lX : 0x%08X\n",
-	        (unsigned long)addr, dwc2_readl(hsotg, GRSTCTL));
+		(unsigned long)addr, dwc2_readl(hsotg, GRSTCTL));
 	addr = hsotg->regs + GINTSTS;
 	dev_dbg(hsotg->dev, "GINTSTS	 @0x%08lX : 0x%08X\n",
-	        (unsigned long)addr, dwc2_readl(hsotg, GINTSTS));
+		(unsigned long)addr, dwc2_readl(hsotg, GINTSTS));
 	addr = hsotg->regs + GINTMSK;
 	dev_dbg(hsotg->dev, "GINTMSK	 @0x%08lX : 0x%08X\n",
-	        (unsigned long)addr, dwc2_readl(hsotg, GINTMSK));
+		(unsigned long)addr, dwc2_readl(hsotg, GINTMSK));
 	addr = hsotg->regs + GRXSTSR;
 	dev_dbg(hsotg->dev, "GRXSTSR	 @0x%08lX : 0x%08X\n",
-	        (unsigned long)addr, dwc2_readl(hsotg, GRXSTSR));
+		(unsigned long)addr, dwc2_readl(hsotg, GRXSTSR));
 	addr = hsotg->regs + GRXFSIZ;
 	dev_dbg(hsotg->dev, "GRXFSIZ	 @0x%08lX : 0x%08X\n",
-	        (unsigned long)addr, dwc2_readl(hsotg, GRXFSIZ));
+		(unsigned long)addr, dwc2_readl(hsotg, GRXFSIZ));
 	addr = hsotg->regs + GNPTXFSIZ;
 	dev_dbg(hsotg->dev, "GNPTXFSIZ	 @0x%08lX : 0x%08X\n",
-	        (unsigned long)addr, dwc2_readl(hsotg, GNPTXFSIZ));
+		(unsigned long)addr, dwc2_readl(hsotg, GNPTXFSIZ));
 	addr = hsotg->regs + GNPTXSTS;
 	dev_dbg(hsotg->dev, "GNPTXSTS	 @0x%08lX : 0x%08X\n",
-	        (unsigned long)addr, dwc2_readl(hsotg, GNPTXSTS));
+		(unsigned long)addr, dwc2_readl(hsotg, GNPTXSTS));
 	addr = hsotg->regs + GI2CCTL;
 	dev_dbg(hsotg->dev, "GI2CCTL	 @0x%08lX : 0x%08X\n",
-	        (unsigned long)addr, dwc2_readl(hsotg, GI2CCTL));
+		(unsigned long)addr, dwc2_readl(hsotg, GI2CCTL));
 	addr = hsotg->regs + GPVNDCTL;
 	dev_dbg(hsotg->dev, "GPVNDCTL	 @0x%08lX : 0x%08X\n",
 	        (unsigned long)addr, dwc2_readl(hsotg, GPVNDCTL));
 	addr = hsotg->regs + GUID;
 	dev_dbg(hsotg->dev, "GUID	 @0x%08lX : 0x%08X\n",
-	        (unsigned long)addr, dwc2_readl(hsotg, GUID));
+		(unsigned long)addr, dwc2_readl(hsotg, GUID));
 	addr = hsotg->regs + GSNPSID;
 	dev_dbg(hsotg->dev, "GSNPSID	 @0x%08lX : 0x%08X\n",
-	        (unsigned long)addr, dwc2_readl(hsotg, GSNPSID));
+		(unsigned long)addr, dwc2_readl(hsotg, GSNPSID));
 	addr = hsotg->regs + GHWCFG1;
 	dev_dbg(hsotg->dev, "GHWCFG1	 @0x%08lX : 0x%08X\n",
-	        (unsigned long)addr, dwc2_readl(hsotg, GHWCFG1));
+		(unsigned long)addr, dwc2_readl(hsotg, GHWCFG1));
 	addr = hsotg->regs + GHWCFG2;
 	dev_dbg(hsotg->dev, "GHWCFG2	 @0x%08lX : 0x%08X\n",
-	        (unsigned long)addr, dwc2_readl(hsotg, GHWCFG2));
+		(unsigned long)addr, dwc2_readl(hsotg, GHWCFG2));
 	addr = hsotg->regs + GHWCFG3;
 	dev_dbg(hsotg->dev, "GHWCFG3	 @0x%08lX : 0x%08X\n",
-	        (unsigned long)addr, dwc2_readl(hsotg, GHWCFG3));
+		(unsigned long)addr, dwc2_readl(hsotg, GHWCFG3));
 	addr = hsotg->regs + GHWCFG4;
 	dev_dbg(hsotg->dev, "GHWCFG4	 @0x%08lX : 0x%08X\n",
-	        (unsigned long)addr, dwc2_readl(hsotg, GHWCFG4));
+		(unsigned long)addr, dwc2_readl(hsotg, GHWCFG4));
 	addr = hsotg->regs + GLPMCFG;
 	dev_dbg(hsotg->dev, "GLPMCFG	 @0x%08lX : 0x%08X\n",
-	        (unsigned long)addr, dwc2_readl(hsotg, GLPMCFG));
+		(unsigned long)addr, dwc2_readl(hsotg, GLPMCFG));
 	addr = hsotg->regs + GPWRDN;
 	dev_dbg(hsotg->dev, "GPWRDN	 @0x%08lX : 0x%08X\n",
-	        (unsigned long)addr, dwc2_readl(hsotg, GPWRDN));
+		(unsigned long)addr, dwc2_readl(hsotg, GPWRDN));
 	addr = hsotg->regs + GDFIFOCFG;
 	dev_dbg(hsotg->dev, "GDFIFOCFG	 @0x%08lX : 0x%08X\n",
-	        (unsigned long)addr, dwc2_readl(hsotg, GDFIFOCFG));
+		(unsigned long)addr, dwc2_readl(hsotg, GDFIFOCFG));
 	addr = hsotg->regs + HPTXFSIZ;
 	dev_dbg(hsotg->dev, "HPTXFSIZ	 @0x%08lX : 0x%08X\n",
 	        (unsigned long)addr, dwc2_readl(hsotg, HPTXFSIZ));
@@ -756,7 +742,7 @@ void dwc2_flush_tx_fifo(struct dwc2_hsotg *hsotg, const int num)
 	/* Wait for AHB master IDLE state */
 	if (dwc2_hsotg_wait_bit_set(hsotg, GRSTCTL, GRSTCTL_AHBIDLE, 10000))
 		dev_warn(hsotg->dev, "%s:  HANG! AHB Idle GRSCTL\n",
-		         __func__);
+			 __func__);
 
 	greset = GRSTCTL_TXFFLSH;
 	greset |= num << GRSTCTL_TXFNUM_SHIFT & GRSTCTL_TXFNUM_MASK;
@@ -764,7 +750,7 @@ void dwc2_flush_tx_fifo(struct dwc2_hsotg *hsotg, const int num)
 
 	if (dwc2_hsotg_wait_bit_clear(hsotg, GRSTCTL, GRSTCTL_TXFFLSH, 10000))
 		dev_warn(hsotg->dev, "%s:  HANG! timeout GRSTCTL GRSTCTL_TXFFLSH\n",
-		         __func__);
+			 __func__);
 
 	/* Wait for at least 3 PHY Clocks */
 	udelay(1);
@@ -784,7 +770,7 @@ void dwc2_flush_rx_fifo(struct dwc2_hsotg *hsotg)
 	/* Wait for AHB master IDLE state */
 	if (dwc2_hsotg_wait_bit_set(hsotg, GRSTCTL, GRSTCTL_AHBIDLE, 10000))
 		dev_warn(hsotg->dev, "%s:  HANG! AHB Idle GRSCTL\n",
-		         __func__);
+			 __func__);
 
 	greset = GRSTCTL_RXFFLSH;
 	dwc2_writel(hsotg, greset, GRSTCTL);
@@ -792,7 +778,7 @@ void dwc2_flush_rx_fifo(struct dwc2_hsotg *hsotg)
 	/* Wait for RxFIFO flush done */
 	if (dwc2_hsotg_wait_bit_clear(hsotg, GRSTCTL, GRSTCTL_RXFFLSH, 10000))
 		dev_warn(hsotg->dev, "%s: HANG! timeout GRSTCTL GRSTCTL_RXFFLSH\n",
-		         __func__);
+			 __func__);
 
 	/* Wait for at least 3 PHY Clocks */
 	udelay(1);
@@ -800,11 +786,10 @@ void dwc2_flush_rx_fifo(struct dwc2_hsotg *hsotg)
 
 bool dwc2_is_controller_alive(struct dwc2_hsotg *hsotg)
 {
-	if (dwc2_readl(hsotg, GSNPSID) == 0xffffffff) {
+	if (dwc2_readl(hsotg, GSNPSID) == 0xffffffff)
 		return false;
-	} else {
+	else
 		return true;
-	}
 }
 
 /**
@@ -841,7 +826,7 @@ unsigned int dwc2_op_mode(struct dwc2_hsotg *hsotg)
 	u32 ghwcfg2 = dwc2_readl(hsotg, GHWCFG2);
 
 	return (ghwcfg2 & GHWCFG2_OP_MODE_MASK) >>
-	       GHWCFG2_OP_MODE_SHIFT;
+		GHWCFG2_OP_MODE_SHIFT;
 }
 
 /* Returns true if the controller is capable of DRD. */
@@ -850,8 +835,8 @@ bool dwc2_hw_is_otg(struct dwc2_hsotg *hsotg)
 	unsigned int op_mode = dwc2_op_mode(hsotg);
 
 	return (op_mode == GHWCFG2_OP_MODE_HNP_SRP_CAPABLE) ||
-	       (op_mode == GHWCFG2_OP_MODE_SRP_ONLY_CAPABLE) ||
-	       (op_mode == GHWCFG2_OP_MODE_NO_HNP_SRP_CAPABLE);
+		(op_mode == GHWCFG2_OP_MODE_SRP_ONLY_CAPABLE) ||
+		(op_mode == GHWCFG2_OP_MODE_NO_HNP_SRP_CAPABLE);
 }
 
 /* Returns true if the controller is host-only. */
@@ -860,7 +845,7 @@ bool dwc2_hw_is_host(struct dwc2_hsotg *hsotg)
 	unsigned int op_mode = dwc2_op_mode(hsotg);
 
 	return (op_mode == GHWCFG2_OP_MODE_SRP_CAPABLE_HOST) ||
-	       (op_mode == GHWCFG2_OP_MODE_NO_SRP_CAPABLE_HOST);
+		(op_mode == GHWCFG2_OP_MODE_NO_SRP_CAPABLE_HOST);
 }
 
 /* Returns true if the controller is device-only. */
@@ -869,7 +854,7 @@ bool dwc2_hw_is_device(struct dwc2_hsotg *hsotg)
 	unsigned int op_mode = dwc2_op_mode(hsotg);
 
 	return (op_mode == GHWCFG2_OP_MODE_SRP_CAPABLE_DEVICE) ||
-	       (op_mode == GHWCFG2_OP_MODE_NO_SRP_CAPABLE_DEVICE);
+		(op_mode == GHWCFG2_OP_MODE_NO_SRP_CAPABLE_DEVICE);
 }
 
 /**
@@ -882,14 +867,13 @@ bool dwc2_hw_is_device(struct dwc2_hsotg *hsotg)
  * Return: 0 if bit/bits are set or -ETIMEDOUT in case of timeout.
  */
 int dwc2_hsotg_wait_bit_set(struct dwc2_hsotg *hsotg, u32 offset, u32 mask,
-                            u32 timeout)
+			    u32 timeout)
 {
 	u32 i;
 
 	for (i = 0; i < timeout; i++) {
-		if (dwc2_readl(hsotg, offset) & mask) {
+		if (dwc2_readl(hsotg, offset) & mask)
 			return 0;
-		}
 		udelay(1);
 	}
 
@@ -906,14 +890,13 @@ int dwc2_hsotg_wait_bit_set(struct dwc2_hsotg *hsotg, u32 offset, u32 mask,
  * Return: 0 if bit/bits are set or -ETIMEDOUT in case of timeout.
  */
 int dwc2_hsotg_wait_bit_clear(struct dwc2_hsotg *hsotg, u32 offset, u32 mask,
-                              u32 timeout)
+			      u32 timeout)
 {
 	u32 i;
 
 	for (i = 0; i < timeout; i++) {
-		if (!(dwc2_readl(hsotg, offset) & mask)) {
+		if (!(dwc2_readl(hsotg, offset) & mask))
 			return 0;
-		}
 		udelay(1);
 	}
 
@@ -968,7 +951,7 @@ static int dwc2_fs_phy_init(struct dwc2_hsotg *hsotg, bool select_phy)
 
 			if (retval) {
 				dev_err(hsotg->dev,
-				        "%s: Reset failed, aborting", __func__);
+					"%s: Reset failed, aborting", __func__);
 				return retval;
 			}
 		}
@@ -979,9 +962,8 @@ static int dwc2_fs_phy_init(struct dwc2_hsotg *hsotg, bool select_phy)
 	 * do this on HNP Dev/Host mode switches (done in dev_init and
 	 * host_init).
 	 */
-	if (dwc2_is_host_mode(hsotg)) {
+	if (dwc2_is_host_mode(hsotg))
 		dwc2_init_fs_ls_pclk_sel(hsotg);
-	}
 
 	if (hsotg->params.i2c_enable) {
 		dev_dbg(hsotg->dev, "FS PHY enabling I2C\n");
@@ -1009,9 +991,8 @@ static int dwc2_hs_phy_init(struct dwc2_hsotg *hsotg, bool select_phy)
 	u32 usbcfg, usbcfg_old;
 	int retval = 0;
 
-	if (!select_phy) {
+	if (!select_phy)
 		return 0;
-	}
 
 	usbcfg = dwc2_readl(hsotg, GUSBCFG);
 	usbcfg_old = usbcfg;
@@ -1022,31 +1003,29 @@ static int dwc2_hs_phy_init(struct dwc2_hsotg *hsotg, bool select_phy)
 	 * setting phyif.
 	 */
 	switch (hsotg->params.phy_type) {
-		case DWC2_PHY_TYPE_PARAM_ULPI:
-			/* ULPI interface */
-			dev_dbg(hsotg->dev, "HS ULPI PHY selected\n");
-			usbcfg |= GUSBCFG_ULPI_UTMI_SEL;
-			usbcfg &= ~(GUSBCFG_PHYIF16 | GUSBCFG_DDRSEL);
-			if (hsotg->params.phy_ulpi_ddr) {
-				usbcfg |= GUSBCFG_DDRSEL;
-			}
+	case DWC2_PHY_TYPE_PARAM_ULPI:
+		/* ULPI interface */
+		dev_dbg(hsotg->dev, "HS ULPI PHY selected\n");
+		usbcfg |= GUSBCFG_ULPI_UTMI_SEL;
+		usbcfg &= ~(GUSBCFG_PHYIF16 | GUSBCFG_DDRSEL);
+		if (hsotg->params.phy_ulpi_ddr)
+			usbcfg |= GUSBCFG_DDRSEL;
 
-			/* Set external VBUS indicator as needed. */
-			if (hsotg->params.oc_disable)
-				usbcfg |= (GUSBCFG_ULPI_INT_VBUS_IND |
-				           GUSBCFG_INDICATORPASSTHROUGH);
-			break;
-		case DWC2_PHY_TYPE_PARAM_UTMI:
-			/* UTMI+ interface */
-			dev_dbg(hsotg->dev, "HS UTMI+ PHY selected\n");
-			usbcfg &= ~(GUSBCFG_ULPI_UTMI_SEL | GUSBCFG_PHYIF16);
-			if (hsotg->params.phy_utmi_width == 16) {
-				usbcfg |= GUSBCFG_PHYIF16;
-			}
-			break;
-		default:
-			dev_err(hsotg->dev, "FS PHY selected at HS!\n");
-			break;
+		/* Set external VBUS indicator as needed. */
+		if (hsotg->params.oc_disable)
+			usbcfg |= (GUSBCFG_ULPI_INT_VBUS_IND |
+				   GUSBCFG_INDICATORPASSTHROUGH);
+		break;
+	case DWC2_PHY_TYPE_PARAM_UTMI:
+		/* UTMI+ interface */
+		dev_dbg(hsotg->dev, "HS UTMI+ PHY selected\n");
+		usbcfg &= ~(GUSBCFG_ULPI_UTMI_SEL | GUSBCFG_PHYIF16);
+		if (hsotg->params.phy_utmi_width == 16)
+			usbcfg |= GUSBCFG_PHYIF16;
+		break;
+	default:
+		dev_err(hsotg->dev, "FS PHY selected at HS!\n");
+		break;
 	}
 
 	if (usbcfg != usbcfg_old) {
@@ -1056,7 +1035,7 @@ static int dwc2_hs_phy_init(struct dwc2_hsotg *hsotg, bool select_phy)
 		retval = dwc2_core_reset(hsotg, false);
 		if (retval) {
 			dev_err(hsotg->dev,
-			        "%s: Reset failed, aborting", __func__);
+				"%s: Reset failed, aborting", __func__);
 			return retval;
 		}
 	}
@@ -1068,18 +1047,16 @@ static void dwc2_set_turnaround_time(struct dwc2_hsotg *hsotg)
 {
 	u32 usbcfg;
 
-	if (hsotg->params.phy_type != DWC2_PHY_TYPE_PARAM_UTMI) {
+	if (hsotg->params.phy_type != DWC2_PHY_TYPE_PARAM_UTMI)
 		return;
-	}
 
 	usbcfg = dwc2_readl(hsotg, GUSBCFG);
 
 	usbcfg &= ~GUSBCFG_USBTRDTIM_MASK;
-	if (hsotg->params.phy_utmi_width == 16) {
+	if (hsotg->params.phy_utmi_width == 16)
 		usbcfg |= 5 << GUSBCFG_USBTRDTIM_SHIFT;
-	} else {
+	else
 		usbcfg |= 9 << GUSBCFG_USBTRDTIM_SHIFT;
-	}
 
 	dwc2_writel(hsotg, usbcfg, GUSBCFG);
 }
@@ -1095,19 +1072,16 @@ int dwc2_phy_init(struct dwc2_hsotg *hsotg, bool select_phy)
 	    hsotg->params.phy_type == DWC2_PHY_TYPE_PARAM_FS) {
 		/* If FS/LS mode with FS/LS PHY */
 		retval = dwc2_fs_phy_init(hsotg, select_phy);
-		if (retval) {
+		if (retval)
 			return retval;
-		}
 	} else {
 		/* High speed PHY */
 		retval = dwc2_hs_phy_init(hsotg, select_phy);
-		if (retval) {
+		if (retval)
 			return retval;
-		}
 
-		if (dwc2_is_device_mode(hsotg)) {
+		if (dwc2_is_device_mode(hsotg))
 			dwc2_set_turnaround_time(hsotg);
-		}
 	}
 
 	if (hsotg->hw_params.hs_phy_type == GHWCFG2_HS_PHY_TYPE_ULPI &&

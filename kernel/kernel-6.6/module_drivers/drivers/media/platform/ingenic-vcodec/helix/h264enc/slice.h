@@ -9,6 +9,8 @@ enum slice_type_e {
 	M_SLICE_TYPE_I  = 2,
 };
 
+#undef MAX
+#undef MIN
 #define MAX(X, Y) ((X) >= (Y) ? (X) : (Y))
 #define MIN(X, Y) ((X) <= (Y) ? (X) : (Y))
 

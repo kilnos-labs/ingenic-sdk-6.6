@@ -118,16 +118,16 @@ union fpureg {
 
 typedef union mxuvec {
 #if cpu_has_mxuv2
-    uint8_t    val128[16];     //simd128
+	uint8_t    val128[16];     //simd128
 #endif
 #if cpu_has_mxuv3
-    uint8_t    val512[64];     //simd512
+	uint8_t    val512[64];     //simd512
 #endif
 } mxuvec_t;
 struct xburst_mxu_struct {
-        mxuvec_t   vpr[NUM_MXU_VPR_REGS];
-        mxuvec_t   vsr[NUM_MXU_VSR_REGS];
-    uint32_t    csr;
+	mxuvec_t   vpr[NUM_MXU_VPR_REGS];
+	mxuvec_t   vsr[NUM_MXU_VSR_REGS];
+	uint32_t    csr;
 };
 
 

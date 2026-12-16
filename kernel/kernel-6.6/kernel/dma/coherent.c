@@ -7,6 +7,7 @@
 #include <linux/slab.h>
 #include <linux/kernel.h>
 #include <linux/module.h>
+#include <linux/mutex.h>
 #include <linux/dma-direct.h>
 #include <linux/dma-map-ops.h>
 
@@ -100,36 +101,38 @@ static int dma_assign_coherent_memory(struct device *dev,
 
 int dma_coherent_mem_size(struct device *dev)
 {
-        struct dma_coherent_mem *mem = dev_get_coherent_memory(dev);
-        if(mem == NULL)
-                return 0;
-        return mem->size << PAGE_SHIFT;
+	struct dma_coherent_mem *mem = dev_get_coherent_memory(dev);
+	if (mem == NULL) {
+		return 0;
+	}
+	return mem->size << PAGE_SHIFT;
 }
 
 int dma_coherent_mem_available(struct device *dev)
 {
-        struct dma_coherent_mem *mem = dev_get_coherent_memory(dev);
-        unsigned int pos;               /* scans bitmap by regions of size order */
+	struct dma_coherent_mem *mem = dev_get_coherent_memory(dev);
+	unsigned int pos;               /* scans bitmap by regions of size order */
 
-        int bitmap_size = (mem->size + 31) / (sizeof(unsigned long) * 8);
+	int bitmap_size = (mem->size + 31) / (sizeof(unsigned long) * 8);
 
-        unsigned long total = 0;
-        if(mem == NULL)
-                return 0;
-        /*step = 1 << 5 pages. */
-        for (pos = 0; pos < bitmap_size; pos++) {
-                unsigned long val = mem->bitmap[pos];
-                if(val) {
-                        val = (val & 0x55555555) + ((val >> 1) & 0x55555555);
-                        val = (val & 0x33333333) + ((val >> 2) & 0x33333333);
-                        val = (val & 0x0f0f0f0f) + ((val >> 4) & 0x0f0f0f0f);
-                        val = (val & 0x00ff00ff) + ((val >> 8) & 0x00ff00ff);
-                        val = (val & 0x0000ffff) + ((val >> 16) & 0x0000ffff);
-                        total += val;
-                }
-        }
-        total = (mem->size - total) << PAGE_SHIFT;
-        return total;
+	unsigned long total = 0;
+	if (mem == NULL) {
+		return 0;
+	}
+	/*step = 1 << 5 pages. */
+	for (pos = 0; pos < bitmap_size; pos++) {
+		unsigned long val = mem->bitmap[pos];
+		if (val) {
+			val = (val & 0x55555555) + ((val >> 1) & 0x55555555);
+			val = (val & 0x33333333) + ((val >> 2) & 0x33333333);
+			val = (val & 0x0f0f0f0f) + ((val >> 4) & 0x0f0f0f0f);
+			val = (val & 0x00ff00ff) + ((val >> 8) & 0x00ff00ff);
+			val = (val & 0x0000ffff) + ((val >> 16) & 0x0000ffff);
+			total += val;
+		}
+	}
+	total = (mem->size - total) << PAGE_SHIFT;
+	return total;
 }
 
 
@@ -176,30 +179,30 @@ void dma_release_coherent_memory(struct device *dev)
 
 static int dma_bitmap_find_free_region(unsigned long *bitmap, unsigned int bits, unsigned int pages)
 {
-        unsigned int pos, end;          /* scans bitmap by regions of size order */
-        unsigned long start = 0;
+	unsigned int pos, end;          /* scans bitmap by regions of size order */
+	unsigned long start = 0;
 
-        /*step = 1 << 5 pages. */
-        for (pos = 0; (end = pos + (1U << 5)) <= bits; pos = end) {
-                start = bitmap_find_next_zero_area(bitmap, bits, pos, pages, 0);
-                if( start > bits) {
-                        return -ENOMEM;
-                }
+	/*step = 1 << 5 pages. */
+	for (pos = 0; (end = pos + (1U << 5)) <= bits; pos = end) {
+		start = bitmap_find_next_zero_area(bitmap, bits, pos, pages, 0);
+		if (start > bits) {
+			return -ENOMEM;
+		}
 
-                break;
-        }
+		break;
+	}
 
-        //ALLOC buffer.
-        bitmap_set(bitmap, start, pages);
+	//ALLOC buffer.
+	bitmap_set(bitmap, start, pages);
 
-        return start;
+	return start;
 }
 
 static int dma_bitmap_release_region(unsigned long *bitmap, unsigned int bits, int pages)
 {
-        bitmap_clear(bitmap, bits, pages);
+	bitmap_clear(bitmap, bits, pages);
 
-        return 0;
+	return 0;
 }
 
 static void *__dma_alloc_from_coherent(struct device *dev,
@@ -266,7 +269,7 @@ int dma_alloc_from_dev_coherent(struct device *dev, ssize_t size,
 }
 
 static int __dma_release_from_coherent(struct dma_coherent_mem *mem,
-				       ssize_t size, void *vaddr)
+                                       ssize_t size, void *vaddr)
 {
 	unsigned int pages = ALIGN(size, PAGE_SIZE) >> PAGE_SHIFT;
 	if (mem && vaddr >= mem->virt_base && vaddr <
@@ -406,19 +409,32 @@ int dma_init_global_coherent(phys_addr_t phys_addr, size_t size)
 static struct reserved_mem *dma_reserved_default_memory __initdata;
 #endif
 
+static DEFINE_MUTEX(rmem_dma_mutex);
+
 static int rmem_dma_device_init(struct reserved_mem *rmem, struct device *dev)
 {
-	if (!rmem->priv) {
-		struct dma_coherent_mem *mem;
+	struct dma_coherent_mem *mem;
 
+	/*
+	 * Multiple devices can share the same pool and may be probed
+	 * concurrently, so serialize the initialization of rmem->priv.
+	 */
+	guard(mutex)(&rmem_dma_mutex);
+	mem = rmem->priv;
+	if (!mem) {
 		mem = dma_init_coherent_memory(rmem->base, rmem->base,
 					       rmem->size, true);
 		if (IS_ERR(mem))
 			return PTR_ERR(mem);
 		rmem->priv = mem;
 	}
-	dma_assign_coherent_memory(dev, rmem->priv);
-	return 0;
+
+	/* Warn if the device potentially can't use the reserved memory */
+	if (mem->device_base + rmem->size - 1 >
+	    min_not_zero(dev->coherent_dma_mask, dev->bus_dma_limit))
+		dev_warn(dev, "reserved memory is beyond device's set DMA address range\n");
+
+	return dma_assign_coherent_memory(dev, mem);
 }
 
 static void rmem_dma_device_release(struct reserved_mem *rmem,
@@ -457,7 +473,7 @@ static int __init rmem_dma_setup(struct reserved_mem *rmem)
 
 	rmem->ops = &rmem_dma_ops;
 	pr_info("Reserved memory: created DMA memory pool at %pa, size %ld MiB, %ld KiB\n",
-		&rmem->base, (unsigned long)rmem->size / SZ_1M, (unsigned long)(rmem->size / SZ_1K));
+	        &rmem->base, (unsigned long)rmem->size / SZ_1M, (unsigned long)(rmem->size / SZ_1K));
 	return 0;
 }
 
